@@ -1,0 +1,32 @@
+# Lift Log
+
+A dark, mobile-first weightlifting tracker built for a 3-on / 1-off split. It covers planning lifts, logging every set during a workout, and charting progress over time.
+
+The live app runs as a Claude artifact. It keeps your exercises, program days and workout history in that artifact's own private database, which Claude can also read and edit from chat.
+
+## What's in this repository
+
+| File | What it is |
+|---|---|
+| `index.html` | The whole app in one file: layout, styles and code. There's no build step. |
+| `data/program.json` | A snapshot of the program: every exercise (sets, rep range, step, rest, notes) and the five days in order. Workout history isn't included. |
+
+## Features
+
+- **Train:** pick the day (or follow the rotation) and switch individual exercises on or off for that day. Start the workout.
+- **Set table:** each set gets its own weight and reps, which you type in and confirm with a check. Grey hints show your previous set or your last session. Each exercise has two working sets plus an optional third, and you can add more.
+- **Rest timer:** it starts automatically after each set, using that exercise's rest time. It has −15 s / +15 s / Skip, preset buttons (editable in Settings), and an option to save a preset as the exercise's default.
+- **Notes per exercise:** written during the workout and carried into the next workout for that exercise.
+- **Progressive overload:** each exercise keeps a suggested weight. It goes up by the exercise's step once every working set reaches the top of the rep range, and drops after repeated misses (configurable). The finish screen asks you to confirm any change.
+- **Calendar:** each day shows what's done, planned or next in the rotation. You can plan future days, log a past day, and edit any session's date, length, sets, calories and notes.
+- **Progress:** estimated 1RM, top set and volume per lift, weekly volume, a consistency grid, calories per session, and personal bests.
+- **Program editor:** add, rename, reorder and delete days and exercises. Every field is editable.
+
+## Running it outside Claude
+
+Open `index.html` in any browser, or host it on GitHub Pages. Outside Claude, the private database isn't available, so the app saves to that browser only. The header shows **This device only** when that's the case. To move data between the two, use **Settings → Copy backup** and **Restore from backup**.
+
+## Limits
+
+- **Apple Health:** a web page can't read it. Apple only gives that access to native iPhone apps. Type the calories from your Apple Watch workout summary into the Finish screen instead.
+- **Estimated 1RM:** uses the Epley formula, weight × (1 + reps ÷ 30).
