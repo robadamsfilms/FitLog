@@ -9,6 +9,7 @@ The live app runs as a Claude artifact. It keeps your exercises, program days an
 | File | What it is |
 |---|---|
 | `index.html` | The whole app in one file: layout, styles and code. There's no build step. |
+| `manifest.webmanifest`, `icons/` | Home Screen app setup: name, full-screen mode and the bumper-plate icon. |
 | `data/program.json` | A snapshot of the program: every exercise (sets, rep range, step, rest, notes) and the five days in order. Workout history isn't included. |
 
 ## Features
@@ -21,6 +22,10 @@ The live app runs as a Claude artifact. It keeps your exercises, program days an
 - **Calendar:** each day shows what's done, planned or next in the rotation. You can plan future days, log a past day, and edit any session's date, length, sets, calories and notes.
 - **Progress:** estimated 1RM, top set and volume per lift, weekly volume, a consistency grid, calories per session, and personal bests.
 - **Program editor:** add, rename, reorder and delete days and exercises. Every field is editable.
+
+## Home Screen app
+
+If this folder is hosted as a website (for example on GitHub Pages), open it in Safari on iPhone and choose **Share → Add to Home Screen**. It installs as **Lift Log** with the plate icon and opens full screen, without Safari's address bar.
 
 ## Running it outside Claude
 
