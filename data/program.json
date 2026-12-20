@@ -757,7 +757,7 @@
       ],
       "name": "Chest / Tris / Abs",
       "off": [],
-      "order": 0
+      "order": 4
     },
     "d2": {
       "lifts": [
@@ -774,7 +774,7 @@
       ],
       "name": "Back / Traps / Bis",
       "off": [],
-      "order": 1
+      "order": 0
     },
     "d3": {
       "lifts": [
@@ -792,13 +792,13 @@
       "off": [
         "barbell-squats"
       ],
-      "order": 2
+      "order": 3
     },
     "d4": {
       "lifts": [],
       "name": "Rest",
       "off": [],
-      "order": 3,
+      "order": 2,
       "rest": true
     },
     "d5": {
@@ -814,7 +814,7 @@
       ],
       "name": "Shoulders / Tris / Abs",
       "off": [],
-      "order": 4
+      "order": 1
     }
   }
 }
