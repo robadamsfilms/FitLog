@@ -1103,7 +1103,8 @@ function tourEnd() { tourHi(null); TOUR.name = ''; $('#tour').hidden = true; set
 function tourAfterRender() {
   if (TOUR.name) return tourShow(false); // the screen was redrawn: point at the new copy of the element
   if (!loaded || !sheet.hidden || UI.tab !== 'train') return;
-  if (!('new' in tips)) { tips.new = !days().length && !sessions().length ? 1 : 0; saveTips(); }
+  const empty = !days().length && !sessions().length; // an app that starts (or is wiped) empty gets the walkthrough once
+  if (!('new' in tips) || (empty && !tips.setup)) { tips.new = empty ? 1 : 0; saveTips(); }
   if (!tips.new) return;
   if (S.active) { if (!tips.live) tourStart('live'); return; }
   if (!tips.setup) return tourStart('setup');
