@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0E0F11;--s1:#16171A;--s2:#1E2024;--s3:#2A2D33;--line:#2C2F35;--ink:#F2F0EA;--dim:#A3A5AD;--faint:#6E7078;--acc:#FF4B2B;--on:#fff;--warn:#FFB347;--num:"Barlow Condensed","Arial Narrow",Impact,sans-serif;--z:.75}
+:root{color-scheme:dark;--bg:#0E0F11;--s1:#16171A;--s2:#1E2024;--s3:#2A2D33;--line:#2C2F35;--ink:#F2F0EA;--dim:#A3A5AD;--faint:#6E7078;--acc:#FF4B2B;--on:#fff;--warn:#FFB347;--num:"Barlow Condensed","Arial Narrow",Impact,sans-serif;--z:.75;--t:calc(44px / var(--z))}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;background:var(--bg)}
@@ -43,7 +43,7 @@ header{display:flex;align-items:center;gap:10px;padding:calc(10px + calc(env(saf
 #sync.ok i{background:#3DDC84}#sync.warn i{background:var(--warn)}
 main{overflow-y:auto;overscroll-behavior:contain;padding:4px max(16px,calc(env(safe-area-inset-right,0px) / var(--z))) 32px max(16px,calc(env(safe-area-inset-left,0px) / var(--z)))}
 nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--s1);border-top:1px solid var(--line);padding-bottom:calc(env(safe-area-inset-bottom,0px) / var(--z))}
-nav button{display:grid;justify-items:center;gap:2px;padding:8px 0 6px;min-height:58px;font-size:13px;color:var(--faint);font-weight:500}
+nav button{display:grid;justify-items:center;gap:2px;padding:8px 0 6px;min-height:max(58px, var(--t));font-size:13px;color:var(--faint);font-weight:500}
 nav button[aria-current]{color:var(--ink)}nav button[aria-current] svg{color:var(--acc)}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
@@ -61,20 +61,20 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .sp{flex:1}
 .lbl{font-size:13px;color:var(--dim)}
 .muted{color:var(--dim)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:14px;background:var(--s3);font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--t);min-width:var(--t);padding:0 16px;border-radius:14px;background:var(--s3);font-weight:600;white-space:nowrap}
 .btn.pri{background:var(--acc);color:var(--on)}
-.btn.big{min-height:58px;width:100%;font-size:19px;border-radius:16px}
+.btn.big{min-height:max(58px, var(--t));width:100%;font-size:19px;border-radius:16px}
 .btn.line{background:none;border:1px solid var(--line)}
 .btn.bad{background:none;border:1px solid #5a2a26;color:#FF8A7A}
-.btn.sm{min-height:36px;padding:0 12px;border-radius:11px;font-size:15px}
-.ib{width:44px;height:44px;border-radius:13px;display:inline-grid;place-items:center;background:var(--s2);flex:none}
-.ib.sm{width:38px;height:38px;border-radius:11px}
+.btn.sm{min-height:var(--t);padding:0 12px;border-radius:11px;font-size:15px}
+.ib{width:var(--t);height:var(--t);border-radius:13px;display:inline-grid;place-items:center;background:var(--s2);flex:none}
+.ib.sm{width:var(--t);height:var(--t);border-radius:11px}
 .ib svg{width:20px;height:20px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);font-weight:600;color:var(--dim)}
+.chip{flex:none;min-height:var(--t);padding:0 14px;border-radius:999px;border:1px solid var(--line);font-weight:600;color:var(--dim)}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .seg{display:inline-grid;grid-auto-flow:column;background:var(--s2);border-radius:12px;padding:3px}
-.seg button{min-height:38px;padding:0 14px;border-radius:9px;font-weight:600;color:var(--dim)}
+.seg button{min-height:var(--t);min-width:var(--t);padding:0 14px;border-radius:9px;font-weight:600;color:var(--dim)}
 .seg button.on{background:var(--s3);color:var(--ink)}
 .empty{text-align:center;padding:40px 12px;color:var(--dim)}
 .empty h2{color:var(--ink);font-size:30px;margin-bottom:8px}
@@ -82,12 +82,12 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .sec>h2{font-size:26px;margin-bottom:10px}
 .big{font-size:52px}
 .f{display:grid;gap:6px}
-.f input,.f select,.f textarea{width:100%;min-height:48px;border-radius:12px;background:var(--s2);border:1px solid var(--line);padding:10px 12px;font-size:calc(16px / var(--z))}
+.f input,.f select,.f textarea{width:100%;min-height:var(--t);border-radius:12px;background:var(--s2);border:1px solid var(--line);padding:10px 12px;font-size:calc(16px / var(--z))}
 .f textarea{min-height:84px;resize:vertical}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
 .hd{flex-wrap:wrap;row-gap:4px}
-.tog{display:flex;align-items:center;gap:12px;min-height:48px}
+.tog{display:flex;align-items:center;gap:12px;min-height:var(--t)}
 .tog input{width:22px;height:22px;accent-color:var(--acc)}
 .stat .num{font-size:30px}
 </style>
@@ -109,10 +109,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .plan{list-style:none;margin:16px 0;padding:0;border-top:1px solid var(--line)}
 .plan li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .plan li.off>span{opacity:.4}
-.plan .wb{min-height:44px;padding:0 4px;font-size:20px;text-align:right;text-decoration:underline dotted var(--faint);text-underline-offset:5px}
+.plan .wb{min-height:var(--t);padding:0 4px;font-size:20px;text-align:right;text-decoration:underline dotted var(--faint);text-underline-offset:5px}
 .step input{width:100%;min-height:56px;text-align:center;font-family:var(--num);font-weight:700;font-size:44px;background:none;border:0;border-bottom:2px solid var(--line);border-radius:0;padding:0}
 .step input:focus{outline:none;border-bottom-color:var(--acc)}
-.tg{width:52px;height:44px;display:grid;place-items:center;flex:none}
+.tg{width:max(52px, var(--t));height:var(--t);display:grid;place-items:center;flex:none}
 .tg span{width:44px;height:26px;border-radius:999px;background:var(--s3);position:relative;display:block;transition:background .15s}
 .tg i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--dim);transition:transform .15s}
 .tg.on span{background:var(--acc)}.tg.on i{transform:translateX(18px);background:var(--on)}
@@ -134,23 +134,23 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .rest .pw{grid-column:1/-1}
 .rest.idle{display:block;padding:12px 16px}
 .pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:6px;margin-top:8px}
-.pre button{min-height:44px;padding:0 4px;border-radius:12px;background:var(--s2);border:1px solid var(--line);font-family:var(--num);font-size:19px;font-weight:600}
+.pre button{min-height:var(--t);padding:0 4px;border-radius:12px;background:var(--s2);border:1px solid var(--line);font-family:var(--num);font-size:19px;font-weight:600}
 .pre button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .lift{margin-top:14px}
 .lift h2{font-size:clamp(28px,8vw,36px)}
 .lift>.row{align-items:flex-start}
 .tag{font-size:13px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
 .st{margin-top:14px;display:grid;gap:6px}
-.sh,.sr{display:grid;grid-template-columns:28px minmax(0,1fr) 76px 60px 44px;gap:8px;align-items:center}
+.sh,.sr{display:grid;grid-template-columns:28px minmax(0,1fr) 76px 60px var(--t);gap:8px;align-items:center}
 .sh{padding:0 4px 0 10px}.sh span{font-size:13px;color:var(--faint)}.sh span:nth-child(3),.sh span:nth-child(4){text-align:center}
 .sr{background:var(--s2);border-radius:12px;padding:4px 4px 4px 10px;min-height:52px}
 .sr .k{font-family:var(--num);font-size:20px;font-weight:700;line-height:1}
 .sr .k small{display:block;font-family:Barlow,sans-serif;font-size:13px;font-weight:500;color:var(--faint);margin-top:2px}
 .sr .pv{font-size:15px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sr input{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:center;font-family:var(--num);font-weight:600;font-size:max(22px, calc(16px / var(--z)));padding:0 2px;appearance:textfield;-moz-appearance:textfield}
+.sr input{width:100%;height:var(--t);border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:center;font-family:var(--num);font-weight:600;font-size:max(22px, calc(16px / var(--z)));padding:0 2px;appearance:textfield;-moz-appearance:textfield}
 .sr input::-webkit-outer-spin-button,.sr input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .sr input:focus{outline:none;border-color:var(--acc)}
-.ck{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--s3);color:var(--dim)}
+.ck{width:var(--t);height:var(--t);border-radius:12px;display:grid;place-items:center;background:var(--s3);color:var(--dim)}
 .sr.next .ck{background:var(--acc);color:var(--on)}
 .sr.done{background:var(--s3)}.sr.done .ck{background:var(--ink);color:var(--bg)}
 .sr.done input{background:transparent;border-color:transparent}
@@ -166,7 +166,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .step .v .num{font-size:44px;line-height:1}
 .step .ib{background:var(--s3)}
 .sets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.set{min-height:44px;padding:0 12px;border-radius:12px;border:1px dashed var(--line);color:var(--faint);font-family:var(--num);font-size:20px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.set{min-height:var(--t);padding:0 12px;border-radius:12px;border:1px dashed var(--line);color:var(--faint);font-family:var(--num);font-size:20px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
 .set.done{border:1px solid transparent;background:var(--ink);color:var(--bg)}
 .set.low{background:var(--s3);color:var(--ink);border-color:var(--warn)}
 .set.next{border-style:solid;border-color:var(--acc);color:var(--ink)}
@@ -174,7 +174,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .plates svg{width:100%;height:76px;display:block}
 .queue{list-style:none;padding:0;margin:0}
 .queue li{border-bottom:1px solid var(--line)}
-.queue button.q{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:56px;text-align:left;padding:6px 0}
+.queue button.q{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:max(56px, var(--t));text-align:left;padding:6px 0}
 .queue .cur{color:var(--acc)}
 .dots{display:inline-flex;gap:4px}
 .dots i{width:10px;height:10px;border-radius:3px;background:var(--s3)}
@@ -236,7 +236,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .hs .d{font-family:var(--num);font-size:30px;font-weight:700;text-align:center;line-height:1}
 .hs .d small{display:block;font-size:13px;color:var(--dim);font-family:Barlow,sans-serif;font-weight:500}
 .sw{display:flex;gap:10px}
-.sw button{width:44px;height:44px;border-radius:50%;border:3px solid transparent}
+.sw button{width:var(--t);height:var(--t);border-radius:50%;border:3px solid transparent}
 .sw button.on{border-color:var(--ink)}
 .note{font-size:15px;color:var(--dim);line-height:1.5}
 </style>
@@ -250,7 +250,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 @keyframes up{from{transform:translateY(30px);opacity:0}}
 #toast{position:fixed;left:50%;top:calc(58px + calc(env(safe-area-inset-top,0px) / var(--z)));width:max-content;transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;font-weight:600;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 8px 30px rgba(0,0,0,.4)}
 #toast[hidden]{display:none}
-#toast button{color:var(--acc);font-weight:700;min-height:36px;padding:0 6px}
+#toast button{color:var(--acc);font-weight:700;min-height:var(--t);min-width:var(--t);padding:0 6px}
 </style>
 <div id="sheet" hidden><div class="scrim" data-act="close"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div></div>
 <div id="toast" role="status" hidden></div>
@@ -640,7 +640,7 @@ VIEW.program = () => {
   return `<section><h1 style="font-size:44px;margin:6px 0 4px">Program</h1><p class="note">Your training days in order. After each session, the next day comes up on Train.</p></section>
   ${ds.map((d, i) => `<article class="card day sec" style="margin-top:14px">
     <div class="row"><div style="flex:1 1 0"><h3><i class="dd" style="background:${dayCol(d)}"></i>${esc(d.name)}</h3><p class="lbl">${d.rest ? 'Rest day' : onIds(d).length + ' of ' + d.lifts.filter(x => S.lifts[x]).length + ' exercises on'}</p></div><div class="tools">${ic('up', 'Move ' + d.name + ' up', 'dayMove', `data-id="${d.id}" data-dir="-1"`, 'sm')}${ic('down', 'Move ' + d.name + ' down', 'dayMove', `data-id="${d.id}" data-dir="1"`, 'sm')}${ic('edit', 'Rename or delete ' + d.name, 'dayEdit', `data-id="${d.id}"`, 'sm')}</div></div>
-    <ul class="dl">${d.lifts.map((lid, j) => { const l = L(lid); if (!l) return ''; const on = !(d.off || []).includes(lid); return `<li class="${on ? '' : 'off'}">${sw(d.id, l, on)}<button style="text-align:left;min-height:44px" data-act="liftEdit" data-id="${lid}"><span class="nm">${esc(l.name)}</span><br><span class="lbl">${setsTxt(l)} reps${esc(nextW(l))} · rest ${clock(l.rest * 1000)}</span></button>
+    <ul class="dl">${d.lifts.map((lid, j) => { const l = L(lid); if (!l) return ''; const on = !(d.off || []).includes(lid); return `<li class="${on ? '' : 'off'}">${sw(d.id, l, on)}<button style="text-align:left;min-height:var(--t)" data-act="liftEdit" data-id="${lid}"><span class="nm">${esc(l.name)}</span><br><span class="lbl">${setsTxt(l)} reps${esc(nextW(l))} · rest ${clock(l.rest * 1000)}</span></button>
       <div class="tools">${ic('up', 'Move up', 'liftMove', `data-id="${d.id}" data-j="${j}" data-dir="-1"`, 'sm')}${ic('down', 'Move down', 'liftMove', `data-id="${d.id}" data-j="${j}" data-dir="1"`, 'sm')}${ic('x', 'Remove ' + l.name + ' from ' + d.name, 'liftOut', `data-id="${d.id}" data-j="${j}"`, 'sm')}</div></li>`; }).join('')}</ul>
     ${d.rest ? '' : `<button class="btn line sm" data-act="addToDay" data-id="${d.id}">Add exercise</button>`}</article>`).join('')}
   <div class="row sec" style="flex-wrap:wrap"><button class="btn pri" data-act="dayNew">Add day</button><button class="btn line" data-act="tplMenu">Add a template</button></div>
@@ -803,7 +803,7 @@ function pickLifts(title, exclude, onPick, newTarget) {
   openSheet(`<h2 id="sheetTitle">${esc(title)}</h2>
     <button class="btn pri big" id="pNew"><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px">${I.plus}</svg>New exercise</button>
     ${ls.length ? `<p class="lbl" style="margin:16px 0 8px">Or add ones already in your library</p><label class="f"><span class="lbl">Search</span><input id="pSearch" type="search" autocomplete="off" placeholder="Bench, curl, legs"></label>
-    <ul class="lib" id="pList" style="margin-top:8px">${ls.map(l => `<li data-n="${esc((l.name + ' ' + l.group + ' ' + l.equip).toLowerCase())}"><label class="tog" style="min-height:56px"><input type="checkbox" value="${l.id}"><span><span style="font-weight:600">${esc(l.name)}</span><br><span class="lbl">${esc(l.group || '')} · ${setsTxt(l)} reps${esc(nextW(l))}</span></span></label></li>`).join('')}</ul>` : '<p class="note">Every exercise in your library is already here.</p>'}
+    <ul class="lib" id="pList" style="margin-top:8px">${ls.map(l => `<li data-n="${esc((l.name + ' ' + l.group + ' ' + l.equip).toLowerCase())}"><label class="tog" style="min-height:max(56px, var(--t))"><input type="checkbox" value="${l.id}"><span><span style="font-weight:600">${esc(l.name)}</span><br><span class="lbl">${esc(l.group || '')} · ${setsTxt(l)} reps${esc(nextW(l))}</span></span></label></li>`).join('')}</ul>` : '<p class="note">Every exercise in your library is already here.</p>'}
     <div class="row" style="flex-wrap:wrap;position:sticky;bottom:-20px;background:var(--s1);padding:14px 0 6px;margin-top:8px">${ls.length ? '<button class="btn pri" id="pAdd">Add selected</button>' : ''}<button class="btn line" data-act="close">Cancel</button></div>`);
   const s = panel.querySelector('#pSearch');
   if (s) s.oninput = () => panel.querySelectorAll('#pList li').forEach(li => { li.hidden = !li.dataset.n.includes(s.value.trim().toLowerCase()); });
