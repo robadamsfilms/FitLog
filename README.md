@@ -15,7 +15,8 @@ The live app runs as a Claude artifact. It keeps your exercises, program days an
 ## Features
 
 - **Train:** pick the day (or follow the rotation) and switch individual exercises on or off for that day. Start the workout.
-- **Set table:** each set gets its own weight and reps, which you type in and confirm with a check. Grey hints show your previous set or your last session. Each exercise has two working sets plus an optional third, and you can add more.
+- **Set table:** each set gets its own weight and reps, which you type in and confirm with a check. Grey hints show your previous set or your last session. Each exercise has two working sets plus an optional third, and you can add more. Weights fill in for you, and changing set 1 carries down to the sets below it. Bodyweight moves show **BW** (type `+25` for added weight).
+- **Drop sets:** **↳ Drop set** adds a lighter row under your last set (20% lighter by default, set in Settings). Drop sets don't count toward progression and don't touch the rest timer.
 - **Rest timer:** it starts automatically after each set, using that exercise's rest time. It has −15 s / +15 s / Skip, preset buttons (editable in Settings), and an option to save a preset as the exercise's default.
 - **Notes per exercise:** written during the workout and carried into the next workout for that exercise.
 - **Progressive overload:** each exercise keeps a suggested weight. It goes up by the exercise's step once every working set reaches the top of the rep range, and drops after repeated misses (configurable). The finish screen asks you to confirm any change.
@@ -29,7 +30,7 @@ If this folder is hosted as a website (for example on GitHub Pages), open it in 
 
 ## Running it outside Claude
 
-Open `index.html` in any browser, or host it on GitHub Pages. Outside Claude, the private database isn't available, so the app saves to that browser only. The header shows **This device only** when that's the case. To move data between the two, use **Settings → Copy backup** and **Restore from backup**.
+Open `index.html` in any browser, or host it on GitHub Pages. Outside Claude, the private database isn't available, so the app saves to that browser only. On first launch it loads the program from `data/program.json`, so your exercises and days are already there. The header shows **This device only** when that's the case. To move data between the two, use **Settings → Copy backup** and **Restore from backup**.
 
 ## Limits
 
