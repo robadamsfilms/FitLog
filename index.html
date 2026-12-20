@@ -530,7 +530,7 @@ function trainLive() {
     <p class="lbl" style="margin-top:6px">${esc(l.equip || '')} · ${complete ? 'All ' + l.sets + ' sets done' + (k < slots(l) ? ' · optional set below' : '') : 'Set ' + (k + 1) + ' of ' + l.sets} · target ${reps(l)} reps${esc(nextW(l))}</p>
     ${l.equip === 'Barbell' ? (() => { const w = pW((rows[nextIdx] || rows[rows.length - 1] || {}).w); return `<div id="plt">${w ? plates(w) : ''}</div>`; })() : ''}
     ${table}
-    <p class="lbl" style="margin-top:8px">Weights start filled in. Change set 1 and the sets after it follow. Type the reps for each set, then tap its check. Tap a check again to remove that set. Drop set adds a lighter set right after your last one, with no rest.</p>
+    <p class="lbl" style="margin-top:8px">Weights start filled in. Change set 1 and the sets after it follow. Type the reps for each set, then tap its check. Tap a check again to remove that set. Drop set adds a lighter set under your last one; logging it leaves the rest timer running.</p>
     <label class="f" style="margin-top:14px"><span class="lbl">Notes for ${esc(l.name)}</span><textarea id="liftNote" data-note="${id}" maxlength="500" rows="2" placeholder="Seat height, grip, how it felt">${esc(A.notes?.[id] ?? prev?.note ?? '')}</textarea></label>
     ${A.notes?.[id] == null && prev?.note ? `<p class="lbl" style="margin-top:6px">Carried over from ${esc(ago(prev.start))}. Edit it or leave it, and it moves on to your next workout.</p>` : ''}${l.notes ? `<p class="lbl" style="margin-top:6px">Setup: ${esc(l.notes)}</p>` : ''}
     <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm line" data-act="addRow">Add set</button>${done.length ? `<button class="btn sm ${UI.drop[id] ? 'line' : ''}" data-act="addDrop">${UI.drop[id] ? 'Cancel drop set' : '↳ Drop set'}</button>` : ''}<span class="sp"></span>
@@ -879,11 +879,11 @@ const ACT = {
     if (kind === 'drop') UI.drop[id] = false;
     else if (workOf(sets).length > slots(l) && UI.add[id]) UI.add[id]--;
     A.sets = { ...(A.sets || {}), [id]: sets }; A.cur = id;
-    if (S.settings.autoRest && l.rest > 0) { A.restStart = Date.now(); A.restUntil = A.restStart + l.rest * 1000; }
+    if (kind !== 'drop' && S.settings.autoRest && l.rest > 0) { A.restStart = Date.now(); A.restUntil = A.restStart + l.rest * 1000; }
     setMeta('active', A); navigator.vibrate?.(25); render();
     toast(`${kind === 'drop' ? 'Drop set' : 'Set ' + workOf(sets).length}: ${wLbl(l, w)} × ${r}`, () => { setMeta('active', before); render(); });
   },
-  addDrop: () => { const A = S.active, { id } = curOf(A); if (!(A.sets?.[id] || []).length) return; UI.drop[id] = !UI.drop[id]; delete UI.draft[id + ':drop']; if (UI.drop[id] && A.restUntil > Date.now()) setMeta('active', { ...A, restUntil: 0 }); render(); },
+  addDrop: () => { const A = S.active, { id } = curOf(A); if (!(A.sets?.[id] || []).length) return; UI.drop[id] = !UI.drop[id]; delete UI.draft[id + ':drop']; render(); },
   addRow: () => { const { id } = curOf(S.active); UI.add[id] = (UI.add[id] || 0) + 1; render(); },
   logSet: () => {
     const A = clone(S.active), { id, open: isOpen } = curOf(A), l = L(id); if (!l) return;
