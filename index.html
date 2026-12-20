@@ -42,7 +42,7 @@ header{display:flex;align-items:center;gap:10px;padding:calc(10px + calc(env(saf
 #sync i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
 #sync.ok i{background:#3DDC84}#sync.warn i{background:var(--warn)}
 main{overflow-y:auto;overscroll-behavior:contain;padding:4px max(16px,calc(env(safe-area-inset-right,0px) / var(--z))) 32px max(16px,calc(env(safe-area-inset-left,0px) / var(--z)))}
-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--s1);border-top:1px solid var(--line);padding-bottom:calc(env(safe-area-inset-bottom,0px) / var(--z))}
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--s1);border-top:1px solid var(--line);padding-bottom:calc(env(safe-area-inset-bottom,0px) / var(--z))}
 nav button{display:grid;justify-items:center;gap:2px;padding:8px 0 6px;min-height:max(58px, var(--t));font-size:13px;color:var(--faint);font-weight:500}
 nav button[aria-current]{color:var(--ink)}nav button[aria-current] svg{color:var(--acc)}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -101,6 +101,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <button data-act="tab" data-id="program"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Program</button>
 <button data-act="tab" data-id="history"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendar</button>
 <button data-act="tab" data-id="settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Settings</button>
+<button data-act="tab" data-id="beta"><svg class="i" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M9 9.5h6M9 12.5h4"/></svg>Beta</button>
 </nav>
 </div>
 
@@ -202,6 +203,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .heat i{aspect-ratio:1;border-radius:4px;background:var(--s2)}
 .heat i.on{background:var(--acc)}.heat i.fut{background:none}
 .prs{list-style:none;margin:0;padding:0}
+.fbl{list-style:none;margin:0;padding:0}.fbl li{padding:10px 0;border-bottom:1px solid var(--line)}.fbl b{font-weight:600}
 .prs li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
 .prs .num{font-size:22px}
 </style>
@@ -976,6 +978,11 @@ const ACT = {
     panel.querySelector('#uOnly').onclick = () => { setSetting('unit', to); closeSheet(); }; },
   accent: d => { setSetting('accent', d.id); render(); },
   scale: d => { setSetting('scale', zOf(d.id)); render(); },
+  fbType: d => { fbSet({ type: d.id }); render(); },
+  fbSend: () => { const r = fbReport(); if (!r) return; fbDone(r, 'Opened in Mail'); location.href = `mailto:${FB_TO()}?subject=${encodeURIComponent(r.subject)}&body=${encodeURIComponent(r.body)}`; },
+  fbCopy: async () => { const r = fbReport(); if (!r) return;
+    try { await navigator.clipboard.writeText(`To: ${FB_TO()}\nSubject: ${r.subject}\n\n${r.body}`); fbDone(r, 'Copied'); toast('Copied. Paste it into an email to ' + FB_TO()); }
+    catch { toast('Couldn’t copy here. Use Send to Rob instead.'); } },
   tourReplay: () => { setSetting('tips', { new: 1 }); UI.tab = 'train'; UI.day = ''; main.scrollTop = 0; render(); },
   export: () => { const data = JSON.stringify({ app: 'lift-log', v: 1, at: new Date().toISOString(), settings: S.settings, lifts: S.lifts, days: S.days, sessions: S.sessions, plan: S.plan });
     openSheet(`<h2 id="sheetTitle">Backup</h2><p class="note">Copy this text and keep it somewhere safe. Paste it into Restore to bring everything back.</p><label class="f" style="margin-top:12px"><span class="lbl">Backup (${Math.round(data.length / 1024)} KB)</span><textarea id="bk" readonly style="min-height:160px;font-size:13px">${esc(data)}</textarea></label>
@@ -1038,7 +1045,9 @@ main.addEventListener('input', e => { const x = e.target; if (!x.dataset?.row ||
   for (let j = i + 1; ; j++) { const inp = $('#sw-' + j); if (!inp) break; if (inp.dataset.kind !== 'work') continue; const k = inp.dataset.key, d = UI.draft[k] || {}; if (d.wSet) break; inp.value = x.value; UI.draft[k] = { ...d, w: x.value, r: $('#sr-' + j)?.value ?? '' }; }
   const pl = $('#plt'), nx = $('.sr.next input[data-f=w]'); if (pl && nx) { const v = pW(nx.value); pl.innerHTML = v ? plates(v) : ''; } });
 main.addEventListener('focusin', e => { const x = e.target; if (x.dataset?.f === 'w' && x.value === 'BW') setTimeout(() => x.select?.(), 0); });
+main.addEventListener('input', e => { const x = e.target; if (x.id === 'fbText') fbSet({ text: x.value }); else if (x.id === 'fbName') fbSet({ name: x.value }); });
 document.addEventListener('change', e => { const x = e.target;
+  if (x.id === 'fbDev') { fbSet({ dev: x.checked }); return; }
   if (x.dataset?.note && S.active) { const A = clone(S.active); A.notes = { ...(A.notes || {}), [x.dataset.note]: x.value.slice(0, 500) }; setMeta('active', A); return; }
   if (x.dataset?.row && S.active) { if (x.dataset.kind !== 'log') return; const { id } = curOf(S.active), A = clone(S.active), z = A.sets?.[id]?.[+x.dataset.di];
     if (z) { z[x.dataset.f] = x.dataset.f === 'r' ? Math.max(0, Math.round(parseFloat(x.value) || 0)) : Math.max(0, Math.round(pW(x.value) * 100) / 100); setMeta('active', A); toast((z.d ? 'Drop set' : 'Set') + ' updated'); } return; }
@@ -1058,6 +1067,45 @@ function tick() {
 }
 setInterval(tick, 250);
 
+// ---------- Beta: testers send bug reports and ideas to Rob by email; a daily Claude task collects them ----------
+const FB_TO = () => ['rob', 'robadamsfilms.com'].join('@'); // split so the address isn't sitting whole in the public code
+const APP_V = '2026.12.20';
+const FBK = 'liftlog.fb';
+const fbGet = () => { try { return JSON.parse(localStorage.getItem(FBK)) || {}; } catch { return UI.fb || {}; } };
+const fbSet = o => { const v = { ...fbGet(), ...o }; UI.fb = v; try { localStorage.setItem(FBK, JSON.stringify(v)); } catch {} };
+const FB_TYPES = { bug: 'Bug', idea: 'Suggestion', other: 'Other' };
+const runningAs = () => window.claude ? 'Claude' : (navigator.standalone || matchMedia('(display-mode: standalone)').matches) ? 'Home Screen app' : 'Web browser';
+function fbReport() {
+  const ta = $('#fbText'), text = (ta?.value ?? fbGet().text ?? '').trim();
+  if (!text) { toast('Write a few words first'); ta?.focus(); return null; }
+  const f = fbGet(), type = f.type || 'bug', name = ($('#fbName')?.value ?? f.name ?? '').trim(), dev = $('#fbDev') ? $('#fbDev').checked : f.dev !== false;
+  const id = 'LL-' + Date.now().toString(36).slice(-5).toUpperCase();
+  const first = text.split('\n')[0].replace(/\s+/g, ' ').slice(0, 60);
+  const lines = [text, '', '— ' + (name || 'A tester'), 'Report ' + id];
+  if (dev) lines.push('', 'App and phone details:', '- Lift Log ' + APP_V + ', running as ' + runningAs(),
+    '- Screen ' + screen.width + '×' + screen.height + ' @' + (devicePixelRatio || 1) + 'x, display size ' + Math.round(zOf(S.settings.scale) * 100) + '%',
+    '- Program: ' + plural(days().length, 'day') + ', ' + plural(lifts().length, 'exercise') + ', ' + plural(sessions().length, 'workout') + ' logged' + (S.active ? ', workout in progress' : ''),
+    '- ' + navigator.userAgent);
+  return { id, type, text, subject: `[Lift Log beta] ${FB_TYPES[type]}: ${first}`, body: lines.join('\n') };
+}
+function fbDone(r, how) {
+  const f = fbGet(); fbSet({ text: '', sent: [{ t: Date.now(), type: r.type, id: r.id, how, text: r.text.slice(0, 90) }, ...(f.sent || [])].slice(0, 10) }); render();
+}
+VIEW.beta = () => {
+  const f = fbGet(), type = f.type || 'bug', sent = f.sent || [];
+  const ph = { bug: 'What you tapped, what you expected, and what happened instead', idea: 'What you’d add or change, and how it would help', other: 'Anything else on your mind' }[type];
+  return `<h1 style="font-size:44px;margin:6px 0 4px">Beta</h1><p class="note">Thanks for testing Lift Log. Report a bug or suggest an idea and it goes straight to Rob.</p>
+  <section class="sec card stack">
+    <div class="seg" role="group" aria-label="Type of report">${Object.entries(FB_TYPES).map(([k, n]) => `<button class="${k === type ? 'on' : ''}" data-act="fbType" data-id="${k}">${n}</button>`).join('')}</div>
+    <label class="f"><span class="lbl">${type === 'bug' ? 'What went wrong?' : type === 'idea' ? 'Your suggestion' : 'Your message'}</span><textarea id="fbText" maxlength="2000" rows="6" placeholder="${esc(ph)}">${esc(f.text || '')}</textarea></label>
+    <label class="f"><span class="lbl">Your name, so Rob knows who sent it</span><input id="fbName" type="text" autocomplete="name" maxlength="60" value="${esc(f.name || '')}" placeholder="Optional"></label>
+    <label class="tog"><input type="checkbox" id="fbDev" ${f.dev === false ? '' : 'checked'}><span>Include app and phone details (helps Rob fix bugs)</span></label>
+    <div class="row" style="flex-wrap:wrap"><button class="btn pri" data-act="fbSend">Send to Rob</button><button class="btn line" data-act="fbCopy">Copy instead</button></div>
+    <p class="lbl">Send to Rob opens your Mail app with everything filled in: tap Send there. Your workouts and notes are never included.</p>
+  </section>
+  ${sent.length ? `<section class="sec"><h2>From this phone</h2><ul class="fbl">${sent.map(x => `<li><b>${esc(FB_TYPES[x.type] || 'Report')}</b> <span class="lbl">· ${esc(fdate(x.t))} · ${esc(x.how)} · ${esc(x.id)}</span><br><span class="muted">${esc(x.text)}</span></li>`).join('')}</ul></section>` : ''}`;
+};
+
 // ---------- first-run walkthrough: shown once per install, only to someone who starts with an empty app ----------
 // Which tours someone has seen is kept with their settings (their database in Claude, this phone otherwise),
 // so wiping the app's data brings the walkthrough back once. Older copies kept it in localStorage.
@@ -1072,6 +1120,7 @@ const TOURS = {
     { s: 'nav button[data-id="program"]', t: 'Program', x: 'Your training days, in the order you rotate through them. Add, rename and reorder days, and tap any exercise to edit its sets, reps, weight step and rest.' },
     { s: 'nav button[data-id="history"]', t: 'Calendar', x: 'What you’ve done and what’s coming next. Tap a day to plan a workout or log one you missed.' },
     { s: 'nav button[data-id="progress"]', t: 'Progress', x: 'Strength over time, weekly volume, consistency and personal bests fill in as you log.' },
+    { s: 'nav button[data-id="beta"]', t: 'Beta', x: 'Found a bug or have an idea? Send it to Rob from here. It goes straight to him.' },
     { s: 'nav button[data-id="settings"]', t: 'Settings', x: () => 'Units, display size, rest timer presets and backups.' + (window.claude ? '' : ' Your data lives only on this phone, so tap Copy backup every few weeks.') },
     { t: () => days().length ? 'That’s the tour' : 'Pick a split to begin', x: () => days().length ? 'A few more tips appear on Train, and the first time you start a workout.' : 'Choose a template or start from scratch. A few more tips appear the first time you train.' },
   ],
