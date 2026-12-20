@@ -404,7 +404,9 @@ function render() {
   $$('nav button[aria-current]').forEach(b => b.setAttribute('aria-current', 'page'));
   const sy = $('#sync'), m = { db: ['ok', 'Saved to your database'], local: ['warn', 'This device only'], slow: ['warn', 'Can’t reach your data yet'], error: ['warn', 'Offline: changes may not save'], starting: ['', 'Connecting'] }[mode];
   sy.className = m[0]; sy.lastElementChild.textContent = m[1];
-  main.innerHTML = !loaded ? `<div class="empty"><h2>Loading your lifts</h2><p>${mode === 'slow' ? 'Your data can’t be reached yet. It will appear as soon as the connection answers.' : 'One moment.'}</p></div>` : (VIEW[UI.tab] || VIEW.train)();
+  let html; try { html = !loaded ? `<div class="empty"><h2>Loading your lifts</h2><p>${mode === 'slow' ? 'Your data can’t be reached yet. It will appear as soon as the connection answers.' : 'One moment.'}</p></div>` : (VIEW[UI.tab] || VIEW.train)(); }
+  catch (e) { console.error(e); html = `<div class="empty"><h2>This screen hit a snag</h2><p>Your data is safe. Try another tab, and tell Claude what you were looking at: “${esc(String(e && e.message || e))}”.</p></div>`; }
+  main.innerHTML = html;
   $$('svg.chart').forEach(drawLine);
   tick();
 }
@@ -552,32 +554,35 @@ function hist() {
   const h = {};
   for (const s of sessions().slice().reverse()) for (const x of s.lifts) {
     if (!x.sets?.length) continue;
-    let b = 0, top = 0, vol = 0, bs = null;
-    for (const z of x.sets) { const w = inU(z.w, s.unit); vol += w * z.r; const e = e1(w, z.r); if (e > b) { b = e; bs = { w, r: z.r }; } top = Math.max(top, w); }
-    (h[x.id] ||= { name: x.name, pts: [] }).pts.push({ t: s.start, e1: b, top, vol, bs });
+    let b = 0, top = 0, vol = 0, bs = null, mr = 0;
+    for (const z of x.sets) { const w = inU(z.w, s.unit), r = +z.r || 0; vol += w * r; mr = Math.max(mr, r); const e = e1(w, r); if (!bs || e > b || (e === b && r > bs.r)) { b = e; bs = { w, r }; } top = Math.max(top, w); }
+    (h[x.id] ||= { name: x.name, pts: [] }).pts.push({ t: s.start, e1: b, top, vol, bs, reps: mr });
   }
-  for (const id in h) if (S.lifts[id]) h[id].name = S.lifts[id].name;
+  for (const id in h) { if (S.lifts[id]) h[id].name = S.lifts[id].name; h[id].bw = h[id].pts.every(p => !p.top); }
   return h;
 }
+// Bodyweight lifts (no added weight logged) are judged by reps, not by an estimated 1RM of zero.
+const bestOf = H => H.pts.reduce((a, p) => (H.bw ? p.reps > a.reps : p.e1 > a.e1) ? p : a, H.pts[0]);
+const setLbl = (id, w) => +w > 0 ? (S.lifts[id] && BW(S.lifts[id]) ? 'BW+' : '') + fmt(w) : 'BW';
 VIEW.progress = () => {
   const ss = sessions();
   if (!ss.length) return `<div class="empty"><h2>No sessions yet</h2><p>Finish a workout and your charts start here: estimated 1RM, top sets, weekly volume, consistency and calories.</p><button class="btn pri" style="margin-top:16px" data-act="tab" data-id="train">Go train</button></div>`;
-  const h = hist(), ids = Object.keys(h).sort((a, b) => h[b].pts.length - h[a].pts.length), sel = h[UI.sel] ? UI.sel : ids[0];
+  const h = hist(), ids = Object.keys(h).sort((a, b) => (h[a].bw - h[b].bw) || (h[b].pts.length - h[a].pts.length)), sel = h[UI.sel] ? UI.sel : ids[0];
   let top = '';
   if (sel) {
-    const P = h[sel].pts, key = UI.metric, val = p => p[key], last = P[P.length - 1], since = P.find(p => p.t >= Date.now() - 90 * 864e5) || P[0];
-    const ch = val(last) - val(since), bestP = P.reduce((a, p) => p.e1 > a.e1 ? p : a, P[0]);
-    const name = { e1: 'Estimated 1RM', top: 'Top set weight', vol: 'Volume per session' }[key];
+    const P = h[sel].pts, bw = h[sel].bw, key = bw ? 'reps' : (UI.metric || 'e1'), val = p => p[key], last = P[P.length - 1], since = P.find(p => p.t >= Date.now() - 90 * 864e5) || P[0];
+    const ch = val(last) - val(since), bestP = bestOf(h[sel]), un = bw ? 'reps' : U();
+    const name = { e1: 'Estimated 1RM', top: 'Top set weight', vol: 'Volume per session', reps: 'Most reps in a set' }[key];
     const pts = P.map(p => ({ x: p.t, y: Math.round(val(p) * 10) / 10 }));
     top = `<section class="headline">
       <div class="chips" role="group" aria-label="Choose a lift">${ids.map(i => `<button class="chip ${i === sel ? 'on' : ''}" data-act="selLift" data-id="${i}">${esc(h[i].name)}</button>`).join('')}</div>
       <h1 style="margin-top:16px">${esc(h[sel].name)}</h1>
-      <div class="kpi"><div><p class="lbl">${name}</p><p class="num">${key === 'vol' ? kfmt(val(last)) : fmt(Math.round(val(last)))} ${U()}</p></div>
-        <div><p class="lbl">Change since ${fdate(since.t)}</p><p class="num ${ch > 0 ? 'up' : ch < 0 ? 'down' : ''}">${ch > 0 ? '+' : ch < 0 ? '−' : '±'}${key === 'vol' ? kfmt(Math.abs(ch)) : fmt(Math.abs(Math.round(ch)))} ${U()}</p></div>
-        <div><p class="lbl">Best set</p><p class="num">${fmt(bestP.bs.w)} × ${bestP.bs.r}</p></div></div>
-      <div class="seg" role="group" aria-label="Metric" style="margin-top:14px">${[['e1', 'Est. 1RM'], ['top', 'Top set'], ['vol', 'Volume']].map(([k, n]) => `<button class="${k === key ? 'on' : ''}" data-act="metric" data-id="${k}">${n}</button>`).join('')}</div>
-      <svg class="chart" data-pts='${JSON.stringify(pts)}' data-unit="${U()}" role="img" aria-label="${esc(name)} over ${P.length} sessions"></svg>
-      <p class="lbl">${plural(P.length, 'session')}. Estimated 1RM uses the Epley formula: weight × (1 + reps ÷ 30).</p></section>`;
+      <div class="kpi"><div><p class="lbl">${name}</p><p class="num">${key === 'vol' ? kfmt(val(last)) : fmt(Math.round(val(last)))} ${un}</p></div>
+        <div><p class="lbl">Change since ${fdate(since.t)}</p><p class="num ${ch > 0 ? 'up' : ch < 0 ? 'down' : ''}">${ch > 0 ? '+' : ch < 0 ? '−' : '±'}${key === 'vol' ? kfmt(Math.abs(ch)) : fmt(Math.abs(Math.round(ch)))} ${un}</p></div>
+        <div><p class="lbl">Best set</p><p class="num">${setLbl(sel, bestP.bs.w)} × ${bestP.bs.r}</p></div></div>
+      ${bw ? '' : `<div class="seg" role="group" aria-label="Metric" style="margin-top:14px">${[['e1', 'Est. 1RM'], ['top', 'Top set'], ['vol', 'Volume']].map(([k, n]) => `<button class="${k === key ? 'on' : ''}" data-act="metric" data-id="${k}">${n}</button>`).join('')}</div>`}
+      <svg class="chart" data-pts='${JSON.stringify(pts)}' data-unit="${un}" role="img" aria-label="${esc(name)} over ${P.length} sessions"></svg>
+      <p class="lbl">${plural(P.length, 'session')}. ${bw ? 'Bodyweight only so far, so this charts your best set’s reps. Log added weight (like +25) and it switches to strength.' : 'Estimated 1RM uses the Epley formula: weight × (1 + reps ÷ 30).'}</p></section>`;
   }
   // weekly volume, 12 weeks
   const w0 = monday(Date.now()), weeks = Array.from({ length: 12 }, (_, i) => ({ t: w0 - (11 - i) * 7 * 864e5, v: 0, n: 0 }));
@@ -590,7 +595,7 @@ VIEW.progress = () => {
   // calories
   const kc = ss.filter(s => +s.kcal > 0).slice(0, 12).reverse(), kmax = Math.max(1, ...kc.map(s => +s.kcal));
   // PRs
-  const prs = ids.map(i => { const b = h[i].pts.reduce((a, p) => p.e1 > a.e1 ? p : a, h[i].pts[0]); return { name: h[i].name, b }; }).sort((a, b) => b.b.e1 - a.b.e1);
+  const prs = ids.map(i => ({ id: i, name: h[i].name, bw: h[i].bw, b: bestOf(h[i]) })).sort((a, b) => (a.bw - b.bw) || (b.b.e1 - a.b.e1));
   return top + `<section class="sec card"><div class="row hd"><h2 style="font-size:24px">Weekly volume</h2><span class="sp"></span><span class="lbl">This week ${kfmt(weeks[11].v)} ${U()}${avg ? ' · avg ' + kfmt(avg) : ''}</span></div>
       <div class="vbars" role="img" aria-label="Weekly volume, last 12 weeks">${weeks.map((w, i) => `<div class="${i === 11 ? 'now' : ''}" title="${fdate(w.t)}: ${kfmt(w.v)} ${U()}"><i style="height:${w.v / vmax * 100}%"></i></div>`).join('')}</div>
       <div class="axis"><span>${fdate(weeks[0].t)}</span><span>This week</span></div></section>
@@ -599,7 +604,7 @@ VIEW.progress = () => {
     <section class="sec card"><div class="row hd"><h2 style="font-size:24px">Calories</h2><span class="sp"></span>${kc.length ? `<span class="lbl">avg ${Math.round(kc.reduce((a, s) => a + +s.kcal, 0) / kc.length)} kcal</span>` : ''}</div>
       ${kc.length ? `<div class="vbars" role="img" aria-label="Calories per session">${kc.map(s => `<div title="${fdate(s.start)}: ${+s.kcal} kcal"><i style="height:${s.kcal / kmax * 100}%;background:var(--acc)"></i></div>`).join('')}</div><div class="axis"><span>${fdate(kc[0].start)}</span><span>${fdate(kc[kc.length - 1].start)}</span></div>`
         : `<p class="note" style="margin-top:8px">Add the active calories from your Apple Watch workout summary when you finish a session, and they chart here. A web app can’t read Apple Health directly.</p>`}</section>
-    <section class="sec"><h2>Personal bests</h2><ul class="prs">${prs.map(p => `<li><span style="font-weight:600">${esc(p.name)}</span><span class="num">${fmt(p.b.bs.w)} × ${p.b.bs.r}</span><span class="num muted">${fmt(Math.round(p.b.e1))} <span class="lbl">1RM</span></span></li>`).join('')}</ul></section>`;
+    <section class="sec"><h2>Personal bests</h2><ul class="prs">${prs.map(p => `<li><span style="font-weight:600">${esc(p.name)}</span><span class="num">${setLbl(p.id, p.b.bs.w)} × ${p.b.bs.r}</span><span class="num muted">${p.bw ? '<span class="lbl">bodyweight</span>' : fmt(Math.round(p.b.e1)) + ' <span class="lbl">1RM</span>'}</span></li>`).join('')}</ul></section>`;
 };
 function drawLine(svg) {
   let pts = []; try { pts = JSON.parse(svg.dataset.pts); } catch {}
