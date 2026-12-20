@@ -756,12 +756,14 @@ VIEW.settings = () => {
     <label class="tog"><input id="setAuto" type="checkbox" ${st.autoRest ? 'checked' : ''} data-set="autoRest"><span>Start the rest timer after each set</span></label>
     <label class="tog"><input id="setSound" type="checkbox" ${st.sound ? 'checked' : ''} data-set="sound"><span>Beep when rest is over</span></label>
     <div><p class="lbl" style="margin-bottom:8px">Accent</p><div class="sw" role="group" aria-label="Accent colour">${Object.entries(ACC).map(([k, [c]]) => `<button class="${k === (st.accent || 'red') ? 'on' : ''}" style="background:${c}" aria-label="${k}" data-act="accent" data-id="${k}"></button>`).join('')}</div></div>
-    <button class="btn line" data-act="tourReplay">Replay the walkthrough</button>
   </section>
   <section class="sec card stack"><h2 style="font-size:24px">Your data</h2>
     <p class="note">${mode === 'db' ? 'Everything is saved in this app’s own database, so it follows you to any device where you open it in Claude. Claude can read and edit it too: ask in chat to change your program, bulk-update weights or analyze your progress.' : window.claude ? 'Right now changes are saved on this device only. Open the app in Claude while signed in to save to your database.' : 'Your program and workouts are saved on this phone only, inside this app. Removing the app from your Home Screen erases them, so tap Copy backup every few weeks and keep the text somewhere safe.'}</p>
     <p class="lbl">${plural(lifts().length, 'exercise')} · ${plural(days().length, 'day')} · ${plural(sessions().length, 'session')}</p>
     <div class="row" style="flex-wrap:wrap"><button class="btn line" data-act="export">Copy backup</button><button class="btn line" data-act="import">Restore from backup</button></div></section>
+  <section class="sec card stack"><h2 style="font-size:24px">Walkthrough</h2>
+    <p class="note">See the tips again: the tabs and Train right away, and the workout screen the next time you start a session. Your program, workouts and settings stay exactly as they are.</p>
+    <div class="row"><button class="btn pri" data-act="tourReplay">Take the tour again</button></div></section>
   <section class="sec card stack"><h2 style="font-size:24px">Apple Health</h2><p class="note">Apple only lets native iPhone apps read Health data, so calories and heart rate can’t flow in automatically. Start the Workout app on your Apple Watch (Traditional Strength Training) alongside each session, then type its active calories when you finish.</p></section>`;
 };
 
