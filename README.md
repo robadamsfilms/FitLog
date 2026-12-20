@@ -10,7 +10,7 @@ The live app runs as a Claude artifact. It keeps your exercises, program days an
 |---|---|
 | `index.html` | The whole app in one file: layout, styles and code. There's no build step. |
 | `manifest.webmanifest`, `icons/` | Home Screen app setup: name, full-screen mode and the bumper-plate icon. |
-| `data/program.json` | A snapshot of the program: every exercise (sets, rep range, step, rest, notes) and the five days in order. Workout history isn't included. |
+| `data/program.json` | A reference snapshot of the original program: every exercise (sets, rep range, step, rest, notes) and the five days in order. Workout history isn't included, and the app doesn't load it. |
 
 ## Features
 
@@ -30,7 +30,7 @@ If this folder is hosted as a website (for example on GitHub Pages), open it in 
 
 ## Running it outside Claude
 
-Open `index.html` in any browser, or host it on GitHub Pages. Outside Claude, the private database isn't available, so the app saves to that browser only. On first launch it loads the program from `data/program.json`, so your exercises and days are already there. The header shows **This device only** when that's the case. To move data between the two, use **Settings → Copy backup** and **Restore from backup**.
+Open `index.html` in any browser, or host it on GitHub Pages. Outside Claude, the private database isn't available, so the app saves to that browser only. A new install starts empty, with starter templates or a blank program, so the link can be shared: each person's data stays on their own phone. `data/program.json` is a reference snapshot of the original program and isn't loaded automatically. The header shows **This device only** when that's the case. To move data between the two, use **Settings → Copy backup** and **Restore from backup**.
 
 ## Limits
 
