@@ -153,6 +153,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .sr.done{background:var(--s3)}.sr.done .ck{background:var(--ink);color:var(--bg)}
 .sr.done input{background:transparent;border-color:transparent}
 .sr.low .ck{background:var(--warn);color:#141414}
+.sr.drop{margin-left:18px;box-shadow:inset 3px 0 0 var(--acc)}
+.sr .k.dk{font-size:18px}
 .sh.ps,.sr.ps{grid-template-columns:28px minmax(0,1fr) minmax(0,1fr)}
 .sh.ps span:nth-child(2){text-align:center}
 .steps{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:14px 0}
@@ -259,14 +261,14 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 const LS = 'liftlog.v1';
-const DEF = { unit: 'lb', bar: 45, rest: 120, autoRest: true, sound: true, accent: 'red', goal: 3, next: '', presets: [45, 60, 90, 120, 180] };
+const DEF = { unit: 'lb', bar: 45, rest: 120, autoRest: true, sound: true, accent: 'red', goal: 3, next: '', presets: [45, 60, 90, 120, 180], dropPct: 20 };
 const presets = () => (Array.isArray(S.settings.presets) && S.settings.presets.length ? S.settings.presets : DEF.presets).filter(x => x > 0).slice(0, 8);
 const parsePresets = t => [...new Set(String(t).split(/[,\s]+/).map(x => x.includes(':') ? (+x.split(':')[0] || 0) * 60 + (+x.split(':')[1] || 0) : +x).filter(x => x >= 5 && x <= 1800).map(Math.round))].sort((a, b) => a - b).slice(0, 8);
 const ACC = { red: ['#FF4B2B', '#fff'], blue: ['#3D7BFF', '#fff'], yellow: ['#FFC93C', '#141414'], green: ['#2FD07B', '#0E1410'] };
 const GROUPS = ['Chest', 'Back', 'Traps', 'Shoulders', 'Arms', 'Legs', 'Calves', 'Glutes', 'Core', 'Full body', 'Other'];
 const EQUIP = ['Barbell', 'EZ bar', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Kettlebell', 'Smith machine', 'Other'];
 const S = { lifts: {}, days: {}, sessions: {}, plan: {}, settings: { ...DEF }, active: null };
-const UI = { preset: null, tab: 'train', sel: '', metric: 'e1', day: '', month: '', w: null, r: null, wFor: '', draft: {}, add: {} };
+const UI = { drop: {}, preset: null, tab: 'train', sel: '', metric: 'e1', day: '', month: '', w: null, r: null, wFor: '', draft: {}, add: {} };
 let db = null, mode = 'starting', loaded = false, pending = false, alerted = -1, ac = null;
 
 // ---------- numbers, units, dates ----------
@@ -291,6 +293,9 @@ const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); r
 const atDate = (t, x) => { const [y, m, d] = String(x).split('-').map(Number); const z = new Date(t); z.setFullYear(y, m - 1, d); return z.getTime(); };
 const PLATE = { red: '#FF6A4D', blue: '#6F9BFF', yellow: '#F2C230', green: '#3DCB7A', white: '#E8E6E1', gray: '#8A8D94' };
 const BW = l => l.equip === 'Bodyweight';
+const workOf = a => (a || []).filter(x => !x.d);
+const pW = v => { const n = parseFloat(String(v ?? '').replace(/[^\d.]/g, '')); return isFinite(n) ? n : 0; };
+const wLbl = (l, w) => BW(l) ? (+w > 0 ? 'BW+' + fmt(w) : 'BW') : fmt(w);
 const load = l => +l.w > 0 ? (BW(l) ? '+' : '') + fmt(l.w) + ' ' + U() : '';
 const nextW = l => +l.w > 0 ? ' · suggested ' + load(l) : '';
 const lastTxt = id => { const pv = lastFor(id); return pv ? ' · last ' + pv.sets.map(z => fmt(inU(z.w, pv.unit)) + '×' + z.r).join(', ') : ''; };
@@ -456,7 +461,7 @@ function trainIdle() {
 
 function curOf(A) {
   const ids = (A.lifts || []).filter(id => S.lifts[id]);
-  const open = id => (A.sets?.[id] || []).length < S.lifts[id].sets;
+  const open = id => workOf(A.sets?.[id]).length < S.lifts[id].sets;
   const id = A.cur && ids.includes(A.cur) ? A.cur : ids.find(open) || ids[0];
   return { ids, id, open };
 }
@@ -482,7 +487,7 @@ function plates(w) {
 }
 function trainLive() {
   const A = S.active, { ids, id, open } = curOf(A), l = L(id), now = Date.now();
-  const total = ids.reduce((n, i) => n + Math.max(S.lifts[i].sets, (A.sets?.[i] || []).length), 0), doneN = ids.reduce((n, i) => n + (A.sets?.[i] || []).length, 0);
+  const total = ids.reduce((n, i) => n + Math.max(S.lifts[i].sets, workOf(A.sets?.[i]).length), 0), doneN = ids.reduce((n, i) => n + workOf(A.sets?.[i]).length, 0);
   const resting = A.restUntil > now;
   const top = `<div class="bar-top"><div><h2>${esc(A.name)}</h2>${A.date ? `<p class="lbl">Logging for ${esc(fdate(fromYmd(A.date), { weekday: 'short', month: 'short', day: 'numeric' }))}</p>` : ''}<span class="num elapsed" data-tick="elapsed">${clock(now - A.start)}</span></div><span class="sp"></span>
     ${ic('dots', 'Workout options', 'liveMenu')}<button class="btn pri" data-act="finish">Finish</button></div>
@@ -494,41 +499,41 @@ function trainLive() {
     <div class="pw"><p class="lbl">Restart at</p>${pre(curLen)}${keep ? `<button class="btn sm line" style="margin-top:8px;white-space:normal;text-align:left;height:auto;padding:8px 12px" data-act="restKeep" data-id="${keep}">Always rest ${clock(keep * 1000)} on this exercise</button>` : ''}</div></section>`
     : l ? `<section class="rest idle" aria-label="Rest timer"><div class="pw"><div class="row hd"><p style="font-weight:600">Rest timer</p><span class="sp"></span><span class="lbl">${S.settings.autoRest && +l.rest > 0 ? clock(l.rest * 1000) + ' after each set of this exercise' : 'Starts when you tap a time'}</span></div>${pre(-1)}</div></section>` : '';
   if (!l) return top + `<div class="empty"><h2>No lifts in this workout</h2><p>Add one to start logging.</p><button class="btn pri" style="margin-top:14px" data-act="addToLive">Add exercise</button></div>`;
-  const done = A.sets?.[id] || [], k = done.length, prev = lastFor(id), complete = k >= l.sets;
+  const done = A.sets?.[id] || [], work = workOf(done), k = work.length, prev = lastFor(id), pwk = workOf(prev?.sets), complete = k >= l.sets;
   const hist = sessions().flatMap(s => s.lifts.filter(x => x.id === id).flatMap(x => (x.sets || []).map(z => e1(inU(z.w, s.unit), z.r))));
   const best = Math.max(0, ...hist);
   // One row per set: weight and reps you can type, last session's numbers beside them, and a check to log it.
-  const nRows = Math.max(slots(l), k) + (UI.add[id] || 0), rows = [];
-  for (let i = 0; i < nRows; i++) {
-    const x = done[i], before = rows[i - 1], p = prev?.sets?.[i];
-    const hw = before ? before.w : +l.w > 0 ? +l.w : p ? inU(p.w, prev.unit) : '';
-    if (x) { rows.push({ w: x.w, r: x.r, hw, logged: true }); continue; }
-    const dr = UI.draft[id + ':' + i];
-    rows.push({ w: dr && dr.w != null ? dr.w : hw, r: dr ? dr.r ?? '' : '', hw });
-  }
-  const queue = ids.map(i => { const x = L(i), n = (A.sets?.[i] || []).length;
+  // Logged sets in the order done (drop sets marked), then a pending drop set if asked for, then the working sets still to do.
+  const step = +l.inc || (U() === 'kg' ? 2.5 : 5), cut = Math.min(60, Math.max(5, +S.settings.dropPct || 20)) / 100, rows = [];
+  let wi = 0; done.forEach((x, di) => rows.push({ kind: 'log', di, drop: !!x.d, n: x.d ? -1 : wi++, w: x.w, r: x.r }));
+  if (UI.drop[id] && done.length) { const dr = UI.draft[id + ':drop'], dw = BW(l) ? 0 : Math.max(0, roundTo(done[done.length - 1].w * (1 - cut), step)); rows.push({ kind: 'drop', drop: true, n: -1, key: id + ':drop', w: dr && dr.w != null ? dr.w : dw, r: dr ? dr.r ?? '' : '' }); }
+  let base = work.length ? work[work.length - 1].w : +l.w > 0 ? +l.w : pwk[0] ? inU(pwk[0].w, prev.unit) : BW(l) ? 0 : '';
+  for (let n = k, nWork = Math.max(slots(l), k) + (UI.add[id] || 0); n < nWork; n++) { const key = id + ':w' + n, dr = UI.draft[key], w = dr && dr.w != null ? dr.w : base; rows.push({ kind: 'work', n, key, w, r: dr ? dr.r ?? '' : '' }); base = w; }
+  const nextIdx = rows.findIndex(v => v.kind !== 'log'), wVal = v => BW(l) ? (pW(v) > 0 ? '+' + fmt(pW(v)) : 'BW') : v;
+  const queue = ids.map(i => { const x = L(i), n = workOf(A.sets?.[i]).length;
     return `<li><button class="q" data-act="curLift" data-id="${i}"><span class="${i === id ? 'cur' : ''}" style="font-weight:600">${esc(x.name)}</span>
       <span class="dots" aria-label="${n} of ${x.sets} sets">${Array.from({ length: Math.max(x.sets, n) }, (_, j) => `<i class="${j < n ? 'd' : ''}"></i>`).join('')}</span></button></li>`; }).join('');
   const order = ids.slice(ids.indexOf(id) + 1).concat(ids.slice(0, ids.indexOf(id)));
-  const nx = order.find(i => (A.sets?.[i] || []).length < S.lifts[i].sets), allDone = ids.every(i => (A.sets?.[i] || []).length >= S.lifts[i].sets);
+  const nx = order.find(i => workOf(A.sets?.[i]).length < S.lifts[i].sets), allDone = ids.every(i => workOf(A.sets?.[i]).length >= S.lifts[i].sets);
   const table = `<div class="st" role="table" aria-label="Sets for ${esc(l.name)}">
     <div class="sh" role="row"><span>Set</span><span>Last time</span><span>${BW(l) ? '+' + U() : U()}</span><span>Reps</span><span></span></div>
-    ${rows.map((v, i) => { const p = prev?.sets?.[i]; return `<div class="sr ${v.logged ? 'done' : i === k ? 'next' : ''} ${v.logged && v.r < l.rmin ? 'low' : ''}" role="row">
-      <span class="k">${i + 1}${i >= l.sets ? '<small>opt</small>' : ''}</span>
-      <span class="pv">${p ? fmt(inU(p.w, prev.unit)) + ' × ' + p.r : '–'}</span>
-      <input id="sw-${i}" type="number" inputmode="decimal" step="any" min="0" value="${esc(v.w)}" placeholder="${v.hw !== '' ? esc(fmt(v.hw)) : BW(l) ? 'BW' : '–'}" aria-label="Set ${i + 1} weight in ${U()}" data-row="${i}" data-f="w">
-      <input id="sr-${i}" type="number" inputmode="numeric" step="1" min="0" value="${esc(v.r)}" placeholder="${esc(reps(l))}" aria-label="Set ${i + 1} reps" data-row="${i}" data-f="r">
-      <button class="ck" data-act="ckSet" data-id="${i}" aria-pressed="${!!v.logged}" aria-label="${v.logged ? 'Remove logged set ' + (i + 1) : 'Log set ' + (i + 1)}"><svg class="i" viewBox="0 0 24 24">${I.check}</svg></button></div>`; }).join('')}
+    ${rows.map((v, i) => { const p = v.n >= 0 ? pwk[v.n] : null, nm = v.drop ? 'Drop set' : 'Set ' + (v.n + 1), da = `data-row="${i}" data-kind="${v.kind}" ${v.drop ? 'data-drop="1"' : ''} ${v.kind === 'log' ? `data-di="${v.di}"` : `data-key="${v.key}"`}`;
+      return `<div class="sr ${v.kind === 'log' ? 'done' : i === nextIdx ? 'next' : ''} ${v.drop ? 'drop' : ''} ${v.kind === 'log' && !v.drop && v.r < l.rmin ? 'low' : ''}" role="row">
+      ${v.drop ? '<span class="k dk">↳<small>drop</small></span>' : `<span class="k">${v.n + 1}${v.n >= l.sets ? '<small>opt</small>' : ''}</span>`}
+      <span class="pv">${p ? esc(wLbl(l, inU(p.w, prev.unit))) + ' × ' + p.r : v.drop ? '' : '–'}</span>
+      <input id="sw-${i}" ${BW(l) ? 'type="text"' : 'type="number" step="any" min="0"'} inputmode="decimal" value="${esc(wVal(v.w))}" placeholder="${BW(l) ? 'BW' : '–'}" aria-label="${nm} weight${BW(l) ? ', BW or added ' + U() : ' in ' + U()}" ${da} data-f="w">
+      <input id="sr-${i}" type="number" inputmode="numeric" step="1" min="0" value="${esc(v.r)}" placeholder="${v.drop ? 'max' : esc(reps(l))}" aria-label="${nm} reps" ${da} data-f="r">
+      <button class="ck" data-act="ckSet" data-id="${i}" aria-pressed="${v.kind === 'log'}" aria-label="${v.kind === 'log' ? 'Remove logged ' + nm.toLowerCase() : 'Log ' + nm.toLowerCase()}"><svg class="i" viewBox="0 0 24 24">${I.check}</svg></button></div>`; }).join('')}
   </div>`;
   return top + rest + `<section class="lift card">
     <h2>${esc(l.name)}</h2>
     <p class="lbl" style="margin-top:6px">${esc(l.equip || '')} · ${complete ? 'All ' + l.sets + ' sets done' + (k < slots(l) ? ' · optional set below' : '') : 'Set ' + (k + 1) + ' of ' + l.sets} · target ${reps(l)} reps${esc(nextW(l))}</p>
-    ${l.equip === 'Barbell' ? (() => { const v = rows[Math.min(k, rows.length - 1)] || {}, w = +(v.w !== '' ? v.w : v.hw) || 0; return `<div id="plt">${w ? plates(w) : ''}</div>`; })() : ''}
+    ${l.equip === 'Barbell' ? (() => { const w = pW((rows[nextIdx] || rows[rows.length - 1] || {}).w); return `<div id="plt">${w ? plates(w) : ''}</div>`; })() : ''}
     ${table}
-    <p class="lbl" style="margin-top:8px">Weights start filled in. Change set 1 and the sets after it follow. Type the reps for each set, then tap its check. Tap a check again to remove that set.</p>
+    <p class="lbl" style="margin-top:8px">Weights start filled in. Change set 1 and the sets after it follow. Type the reps for each set, then tap its check. Tap a check again to remove that set. Drop set adds a lighter set right after your last one, with no rest.</p>
     <label class="f" style="margin-top:14px"><span class="lbl">Notes for ${esc(l.name)}</span><textarea id="liftNote" data-note="${id}" maxlength="500" rows="2" placeholder="Seat height, grip, how it felt">${esc(A.notes?.[id] ?? prev?.note ?? '')}</textarea></label>
     ${A.notes?.[id] == null && prev?.note ? `<p class="lbl" style="margin-top:6px">Carried over from ${esc(ago(prev.start))}. Edit it or leave it, and it moves on to your next workout.</p>` : ''}${l.notes ? `<p class="lbl" style="margin-top:6px">Setup: ${esc(l.notes)}</p>` : ''}
-    <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm line" data-act="addRow">Add set</button><span class="sp"></span>
+    <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm line" data-act="addRow">Add set</button>${done.length ? `<button class="btn sm ${UI.drop[id] ? 'line' : ''}" data-act="addDrop">${UI.drop[id] ? 'Cancel drop set' : '↳ Drop set'}</button>` : ''}<span class="sp"></span>
       ${nx ? `<button class="btn ${complete ? 'pri' : 'line'}" data-act="curLift" data-id="${nx}">Next: ${esc(L(nx).name)}</button>` : allDone ? '<button class="btn pri" data-act="finish">Finish workout</button>' : ''}</div>
     <p class="lbl" style="margin-top:12px">${prev ? 'Last time was ' + ago(prev.start) : 'First time logging this lift'}${best ? ' · Best est. 1RM ' + fmt(Math.round(best)) + ' ' + U() : ''}</p>
   </section>
@@ -645,7 +650,7 @@ function startDay(id, date) {
   const day = S.days[id]; if (!day || S.active) return;
   const ids = onIds(day), today = ymd(Date.now());
   setMeta('active', { day: id, name: day.name, start: Date.now(), ...(date && date !== today ? { date } : {}), lifts: ids, sets: {}, cur: ids[0] || '', restUntil: 0, restStart: 0 });
-  UI.wFor = ''; UI.draft = {}; UI.add = {}; UI.tab = 'train'; main.scrollTop = 0; render();
+  UI.wFor = ''; UI.draft = {}; UI.add = {}; UI.drop = {}; UI.tab = 'train'; main.scrollTop = 0; render();
 }
 VIEW.history = () => {
   const now = Date.now(), m0 = UI.month ? fromYmd(UI.month + '-01') : (() => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); })();
@@ -709,7 +714,8 @@ VIEW.settings = () => {
     <div class="row"><span style="font-weight:600">Units</span><span class="sp"></span><div class="seg" role="group" aria-label="Units">${['lb', 'kg'].map(u => `<button class="${u === U() ? 'on' : ''}" data-act="unit" data-id="${u}">${u}</button>`).join('')}</div></div>
     <div class="grid2"><label class="f"><span class="lbl">Bar weight (${U()})</span><input id="setBar" type="number" inputmode="decimal" step="any" min="0" value="${esc(st.bar)}" data-set="bar"></label>
       <label class="f"><span class="lbl">Default rest (seconds)</span><input id="setRest" type="number" inputmode="numeric" min="0" step="5" value="${esc(st.rest)}" data-set="rest"></label>
-      <label class="f"><span class="lbl">Weekly goal (sessions)</span><input id="setGoal" type="number" inputmode="numeric" min="1" max="14" value="${esc(st.goal)}" data-set="goal"></label></div>
+      <label class="f"><span class="lbl">Weekly goal (sessions)</span><input id="setGoal" type="number" inputmode="numeric" min="1" max="14" value="${esc(st.goal)}" data-set="goal"></label>
+      <label class="f"><span class="lbl">Drop set weight cut (%)</span><input id="setDrop" type="number" inputmode="numeric" min="5" max="60" value="${esc(st.dropPct ?? 20)}" data-set="dropPct"></label></div>
     <label class="f"><span class="lbl">Rest timer presets (up to 8, like 0:45, 1:30, 2:00)</span><input id="setPresets" type="text" inputmode="text" autocomplete="off" value="${esc(presets().map(x => clock(x * 1000)).join(', '))}" data-set="presets"></label>
     <label class="tog"><input id="setAuto" type="checkbox" ${st.autoRest ? 'checked' : ''} data-set="autoRest"><span>Start the rest timer after each set</span></label>
     <label class="tog"><input id="setSound" type="checkbox" ${st.sound ? 'checked' : ''} data-set="sound"><span>Beep when rest is over</span></label>
@@ -803,7 +809,7 @@ function verdict(l, sets) {
 function finishSheet() {
   const A = S.active, now = Date.now(), ids = (A.lifts || []).filter(id => (A.sets?.[id] || []).length);
   const n = ids.reduce((a, id) => a + A.sets[id].length, 0), vol = ids.reduce((a, id) => a + A.sets[id].reduce((b, z) => b + z.w * z.r, 0), 0);
-  const h = hist(), V = ids.map(id => ({ id, l: L(id), v: verdict(L(id), A.sets[id]) }));
+  const h = hist(), V = ids.map(id => ({ id, l: L(id), v: verdict(L(id), workOf(A.sets[id])) }));
   const prs = ids.filter(id => { const b = Math.max(0, ...A.sets[id].map(z => e1(z.w, z.r))), old = Math.max(0, ...(h[id]?.pts || []).map(p => p.e1)); return h[id] && b > old + .01; });
   const CH = k => k === 'up' || k === 'down' || k === 'set', changes = V.filter(x => x.l && x.v && CH(x.v.kind));
   openSheet(`<h2 id="sheetTitle">Finish ${esc(A.name)}</h2>
@@ -820,7 +826,7 @@ function finishSheet() {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(val('fD')) ? val('fD') : ymd(A2.start), start = atDate(A2.start, date), end = start + Math.max(1, Math.round(num('fM', 1))) * 60000;
     if (n) {
       const doc = { day: A2.day, name: A2.name, start, end, unit: U(), kcal: Math.max(0, Math.round(num('fK', 0))), notes: val('fN').slice(0, 1000),
-        lifts: ids.map(id => { const l = L(id); return { id, name: l?.name || 'Exercise', note: String(A2.notes?.[id] ?? lastFor(id)?.note ?? '').slice(0, 500), sets: A2.sets[id].map(z => ({ w: z.w, r: z.r })), plan: l ? { sets: l.sets, rmin: l.rmin, rmax: l.rmax, w: l.w } : null }; }), changes: [] };
+        lifts: ids.map(id => { const l = L(id); return { id, name: l?.name || 'Exercise', note: String(A2.notes?.[id] ?? lastFor(id)?.note ?? '').slice(0, 500), sets: A2.sets[id].map(z => ({ w: z.w, r: z.r, ...(z.d ? { d: 1 } : {}) })), plan: l ? { sets: l.sets, rmin: l.rmin, rmax: l.rmax, w: l.w } : null }; }), changes: [] };
       for (const x of V) { if (!x.l || !x.v) continue; const keep = CH(x.v.kind) && panel.querySelector('#chg-' + x.id)?.checked;
         if (keep) doc.changes.push({ id: x.id, from: x.l.w, to: x.v.to });
         const fails = keep ? 0 : x.v.kind === 'down' ? (+S.lifts[x.id].fails || 0) + 1 : x.v.fails;
@@ -830,7 +836,7 @@ function finishSheet() {
       const ds = days(), i = ds.findIndex(d => d.id === A2.day);
       if (i >= 0 && latest) setSetting('next', ds[(i + 1) % ds.length].id);
     }
-    setMeta('active', null); UI.day = ''; UI.wFor = ''; UI.draft = {}; UI.add = {}; closeSheet(); toast(n ? 'Session saved' : 'Workout closed');
+    setMeta('active', null); UI.day = ''; UI.wFor = ''; UI.draft = {}; UI.add = {}; UI.drop = {}; closeSheet(); toast(n ? 'Session saved' : 'Workout closed');
   };
 }
 
@@ -861,20 +867,23 @@ const ACT = {
   ckSet: d => {
     document.activeElement?.blur?.();
     const A = clone(S.active), { id } = curOf(A), l = L(id); if (!l) return;
-    const i = +d.id, sets = [...(A.sets?.[id] || [])], before = S.active;
-    if (sets[i]) { sets.splice(i, 1); A.sets = { ...A.sets, [id]: sets }; setMeta('active', A); render(); toast('Set ' + (i + 1) + ' removed', () => { setMeta('active', before); render(); }); return; }
-    const wIn = $('#sw-' + i), rIn = $('#sr-' + i);
-    if (!BW(l) && !(parseFloat(wIn?.value) > 0)) { wIn?.focus(); toast('Type the weight for set ' + (i + 1)); return; }
-    if (!(parseFloat(rIn?.value) > 0)) { rIn?.focus(); toast('Type the reps for set ' + (i + 1)); return; }
-    const w = Math.max(0, Math.round((parseFloat(wIn?.value) || 0) * 100) / 100), r = Math.max(0, Math.round(parseFloat(rIn?.value) || 0));
-    sets.push({ w, r, t: Date.now() });
-    delete UI.draft[id + ':' + i]; delete UI.draft[id + ':' + (sets.length - 1)];
-    if (sets.length > slots(l) && UI.add[id]) UI.add[id]--;
+    const i = +d.id, wIn = $('#sw-' + i), rIn = $('#sr-' + i); if (!wIn) return;
+    const kind = wIn.dataset.kind, sets = [...(A.sets?.[id] || [])], before = S.active;
+    if (kind === 'log') { const di = +wIn.dataset.di, gone = sets[di]; sets.splice(di, 1); A.sets = { ...A.sets, [id]: sets }; setMeta('active', A); render(); toast((gone?.d ? 'Drop set' : 'Set') + ' removed', () => { setMeta('active', before); render(); }); return; }
+    const what = kind === 'drop' ? 'the drop set' : 'this set';
+    if (!BW(l) && !(pW(wIn.value) > 0)) { wIn.focus(); toast('Type the weight for ' + what); return; }
+    if (!(parseFloat(rIn?.value) > 0)) { rIn?.focus(); toast('Type the reps for ' + what); return; }
+    const w = Math.max(0, Math.round(pW(wIn.value) * 100) / 100), r = Math.max(0, Math.round(parseFloat(rIn.value) || 0));
+    sets.push({ w, r, t: Date.now(), ...(kind === 'drop' ? { d: 1 } : {}) });
+    delete UI.draft[wIn.dataset.key];
+    if (kind === 'drop') UI.drop[id] = false;
+    else if (workOf(sets).length > slots(l) && UI.add[id]) UI.add[id]--;
     A.sets = { ...(A.sets || {}), [id]: sets }; A.cur = id;
     if (S.settings.autoRest && l.rest > 0) { A.restStart = Date.now(); A.restUntil = A.restStart + l.rest * 1000; }
     setMeta('active', A); navigator.vibrate?.(25); render();
-    toast(`Set ${sets.length}: ${fmt(w)} × ${r}`, () => { setMeta('active', before); render(); });
+    toast(`${kind === 'drop' ? 'Drop set' : 'Set ' + workOf(sets).length}: ${wLbl(l, w)} × ${r}`, () => { setMeta('active', before); render(); });
   },
+  addDrop: () => { const A = S.active, { id } = curOf(A); if (!(A.sets?.[id] || []).length) return; UI.drop[id] = !UI.drop[id]; delete UI.draft[id + ':drop']; if (UI.drop[id] && A.restUntil > Date.now()) setMeta('active', { ...A, restUntil: 0 }); render(); },
   addRow: () => { const { id } = curOf(S.active); UI.add[id] = (UI.add[id] || 0) + 1; render(); },
   logSet: () => {
     const A = clone(S.active), { id, open: isOpen } = curOf(A), l = L(id); if (!l) return;
@@ -954,7 +963,7 @@ function sessionSheet(id) {
     <div class="grid3" style="margin-top:12px"><div class="stat"><p class="lbl">Time</p><p class="num">${mins((s.end || s.start) - s.start)}</p></div><div class="stat"><p class="lbl">Volume</p><p class="num">${kfmt(vol)}</p></div><div class="stat"><p class="lbl">Calories</p><p class="num">${+s.kcal || '–'}</p></div></div>
     <div class="stack" style="margin-top:14px">${(s.lifts || []).map((x, li) => `<div><p style="font-weight:600;margin-bottom:6px">${esc(x.name)}</p><div class="st" style="margin-top:0">
       <div class="sh ps"><span>Set</span><span>${esc(u)}</span><span>Reps</span></div>
-      ${(x.sets || []).map((z, si) => `<div class="sr ps"><span class="k">${si + 1}</span><input id="pw-${li}-${si}" type="number" inputmode="decimal" step="any" min="0" value="${esc(z.w)}" aria-label="${esc(x.name)} set ${si + 1} weight"><input id="pr-${li}-${si}" type="number" inputmode="numeric" step="1" min="0" value="${esc(z.r)}" aria-label="${esc(x.name)} set ${si + 1} reps"></div>`).join('')}</div>
+      ${(x.sets || []).map((z, si) => `<div class="sr ps ${z.d ? 'drop' : ''}"><span class="k ${z.d ? 'dk' : ''}">${z.d ? '↳<small>drop</small>' : x.sets.slice(0, si + 1).filter(q => !q.d).length}</span><input id="pw-${li}-${si}" type="number" inputmode="decimal" step="any" min="0" value="${esc(z.w)}" aria-label="${esc(x.name)} set ${si + 1} weight"><input id="pr-${li}-${si}" type="number" inputmode="numeric" step="1" min="0" value="${esc(z.r)}" aria-label="${esc(x.name)} set ${si + 1} reps"></div>`).join('')}</div>
       <label class="f" style="margin-top:8px"><span class="lbl">Notes for ${esc(x.name)}</span><textarea id="pn-${li}" maxlength="500" rows="2">${esc(x.note || '')}</textarea></label></div>`).join('')}
       <p class="lbl">Edit any set’s weight or reps here. Set reps to 0 to delete that set.</p></div>
     ${(s.changes || []).length ? `<p class="lbl" style="margin-top:10px">Weight changes: ${s.changes.map(c => esc(S.lifts[c.id]?.name || 'lift') + (+c.from > 0 ? ' ' + fmt(c.from) + ' → ' + fmt(c.to) : ' set to ' + fmt(c.to))).join(', ')}</p>` : ''}
@@ -967,16 +976,17 @@ function sessionSheet(id) {
 }
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const ae = document.activeElement; if (ae?.dataset?.note) ae.blur(); const f = ACT[b.dataset.act]; if (f) { e.preventDefault(); f(b.dataset, b); } });
-main.addEventListener('input', e => { const x = e.target; if (!x.dataset?.row || !S.active) return; const { id } = curOf(S.active), i = +x.dataset.row, done = S.active.sets?.[id] || [];
-  if (!done[i]) { const k = id + ':' + i; UI.draft[k] = { ...(UI.draft[k] || {}), w: $('#sw-' + i)?.value ?? '', r: $('#sr-' + i)?.value ?? '', ...(x.dataset.f === 'w' ? { wSet: true } : {}) }; }
-  if (x.dataset.f !== 'w') return;
-  // A new weight flows down into the sets after it that are not logged and were not changed by hand.
-  for (let j = i + 1; ; j++) { const inp = $('#sw-' + j); if (!inp) break; if (done[j]) continue; const k = id + ':' + j, d = UI.draft[k] || {}; if (d.wSet) break; inp.value = x.value; UI.draft[k] = { ...d, w: x.value, r: $('#sr-' + j)?.value ?? '' }; }
-  const pl = $('#plt'); if (pl && i <= done.length) { const v = parseFloat($('#sw-' + done.length)?.value) || 0; pl.innerHTML = v ? plates(v) : ''; } });
+main.addEventListener('input', e => { const x = e.target; if (!x.dataset?.row || !S.active) return; const i = +x.dataset.row;
+  if (x.dataset.kind !== 'log') { const k = x.dataset.key; UI.draft[k] = { ...(UI.draft[k] || {}), w: $('#sw-' + i)?.value ?? '', r: $('#sr-' + i)?.value ?? '', ...(x.dataset.f === 'w' ? { wSet: true } : {}) }; }
+  if (x.dataset.f !== 'w' || x.dataset.drop) return;
+  // A new working weight flows down into the working sets after it that are not logged and were not changed by hand.
+  for (let j = i + 1; ; j++) { const inp = $('#sw-' + j); if (!inp) break; if (inp.dataset.kind !== 'work') continue; const k = inp.dataset.key, d = UI.draft[k] || {}; if (d.wSet) break; inp.value = x.value; UI.draft[k] = { ...d, w: x.value, r: $('#sr-' + j)?.value ?? '' }; }
+  const pl = $('#plt'), nx = $('.sr.next input[data-f=w]'); if (pl && nx) { const v = pW(nx.value); pl.innerHTML = v ? plates(v) : ''; } });
+main.addEventListener('focusin', e => { const x = e.target; if (x.dataset?.f === 'w' && x.value === 'BW') setTimeout(() => x.select?.(), 0); });
 document.addEventListener('change', e => { const x = e.target;
   if (x.dataset?.note && S.active) { const A = clone(S.active); A.notes = { ...(A.notes || {}), [x.dataset.note]: x.value.slice(0, 500) }; setMeta('active', A); return; }
-  if (x.dataset?.row && S.active) { const { id } = curOf(S.active), i = +x.dataset.row, A = clone(S.active), z = A.sets?.[id]?.[i];
-    if (z) { const v = parseFloat(x.value) || 0; z[x.dataset.f] = x.dataset.f === 'r' ? Math.max(0, Math.round(v)) : Math.max(0, Math.round(v * 100) / 100); setMeta('active', A); toast('Set ' + (i + 1) + ' updated'); } return; }
+  if (x.dataset?.row && S.active) { if (x.dataset.kind !== 'log') return; const { id } = curOf(S.active), A = clone(S.active), z = A.sets?.[id]?.[+x.dataset.di];
+    if (z) { z[x.dataset.f] = x.dataset.f === 'r' ? Math.max(0, Math.round(parseFloat(x.value) || 0)) : Math.max(0, Math.round(pW(x.value) * 100) / 100); setMeta('active', A); toast((z.d ? 'Drop set' : 'Set') + ' updated'); } return; }
   if (!x.dataset?.set) return; const k = x.dataset.set;
   if (k === 'presets') { const v = parsePresets(x.value); if (v.length) { setSetting('presets', v); toast('Rest presets saved'); } else toast('Type times like 1:00, 1:30, 2:00'); return; }
   const v = x.type === 'checkbox' ? x.checked : Math.max(k === 'goal' ? 1 : 0, parseFloat(x.value) || 0); setSetting(k, v); });
