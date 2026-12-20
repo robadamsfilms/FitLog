@@ -255,6 +255,30 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="sheet" hidden><div class="scrim" data-act="close"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div></div>
 <div id="toast" role="status" hidden></div>
 
+<style>
+/* First-run walkthrough */
+#tour{position:fixed;inset:0;z-index:40}
+#tour[hidden],#tour [hidden]{display:none!important}
+#tour .tscrim{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.tcard{position:absolute;left:12px;right:12px;max-width:520px;margin:0 auto;background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:16px 16px 12px;box-shadow:0 16px 48px rgba(0,0,0,.55);animation:tin .2s ease-out}
+.tcard.top{top:calc(14px + calc(env(safe-area-inset-top,0px) / var(--z)))}
+.tcard.bot{bottom:calc(14px + calc(env(safe-area-inset-bottom,0px) / var(--z)))}
+.tcard.mid{top:50%;transform:translateY(-50%);animation:none}
+.tcard h3{font-size:28px;margin:2px 0 6px}
+.tcard .note{color:var(--ink);opacity:.86}
+.tcard .row{margin-top:12px;gap:8px}
+.tdots{display:flex;gap:5px}.tdots i{width:6px;height:6px;border-radius:50%;background:var(--s3)}.tdots i.on{background:var(--acc)}
+.tour-hi{position:relative;z-index:41!important;pointer-events:none;border-radius:14px;box-shadow:0 0 0 3px var(--acc),0 0 0 8px rgba(255,255,255,.14)!important;animation:tpulse 1.6s ease-in-out infinite}
+@keyframes tpulse{50%{box-shadow:0 0 0 3px var(--acc),0 0 0 12px rgba(255,255,255,.04)}}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+</style>
+<div id="tour" hidden><div class="tscrim"></div>
+  <div class="tcard mid" role="dialog" aria-modal="true" aria-labelledby="tTitle" aria-describedby="tText">
+    <div class="row" style="margin:0"><span class="lbl" id="tStep"></span><span class="sp"></span><span class="tdots" id="tDots" aria-hidden="true"></span></div>
+    <h3 id="tTitle"></h3><p class="note" id="tText"></p>
+    <div class="row"><button class="btn sm line" id="tSkip">Skip tour</button><span class="sp"></span><button class="btn sm" id="tBack">Back</button><button class="btn sm pri" id="tNext">Next</button></div>
+  </div></div>
+
 <script>
 'use strict';
 {
@@ -408,6 +432,7 @@ function render() {
   main.innerHTML = html;
   $$('svg.chart').forEach(drawLine);
   tick();
+  tourAfterRender();
 }
 main.addEventListener('focusout', () => setTimeout(() => { if (pending) render(); }, 0));
 
@@ -731,6 +756,7 @@ VIEW.settings = () => {
     <label class="tog"><input id="setAuto" type="checkbox" ${st.autoRest ? 'checked' : ''} data-set="autoRest"><span>Start the rest timer after each set</span></label>
     <label class="tog"><input id="setSound" type="checkbox" ${st.sound ? 'checked' : ''} data-set="sound"><span>Beep when rest is over</span></label>
     <div><p class="lbl" style="margin-bottom:8px">Accent</p><div class="sw" role="group" aria-label="Accent colour">${Object.entries(ACC).map(([k, [c]]) => `<button class="${k === (st.accent || 'red') ? 'on' : ''}" style="background:${c}" aria-label="${k}" data-act="accent" data-id="${k}"></button>`).join('')}</div></div>
+    <button class="btn line" data-act="tourReplay">Replay the walkthrough</button>
   </section>
   <section class="sec card stack"><h2 style="font-size:24px">Your data</h2>
     <p class="note">${mode === 'db' ? 'Everything is saved in this app’s own database, so it follows you to any device where you open it in Claude. Claude can read and edit it too: ask in chat to change your program, bulk-update weights or analyze your progress.' : window.claude ? 'Right now changes are saved on this device only. Open the app in Claude while signed in to save to your database.' : 'Your program and workouts are saved on this phone only, inside this app. Removing the app from your Home Screen erases them, so tap Copy backup every few weeks and keep the text somewhere safe.'}</p>
@@ -944,6 +970,7 @@ const ACT = {
     panel.querySelector('#uOnly').onclick = () => { setSetting('unit', to); closeSheet(); }; },
   accent: d => { setSetting('accent', d.id); render(); },
   scale: d => { setSetting('scale', zOf(d.id)); render(); },
+  tourReplay: () => { for (const k in tips) delete tips[k]; tips.new = 1; saveTips(); UI.tab = 'train'; UI.day = ''; main.scrollTop = 0; render(); },
   export: () => { const data = JSON.stringify({ app: 'lift-log', v: 1, at: new Date().toISOString(), settings: S.settings, lifts: S.lifts, days: S.days, sessions: S.sessions, plan: S.plan });
     openSheet(`<h2 id="sheetTitle">Backup</h2><p class="note">Copy this text and keep it somewhere safe. Paste it into Restore to bring everything back.</p><label class="f" style="margin-top:12px"><span class="lbl">Backup (${Math.round(data.length / 1024)} KB)</span><textarea id="bk" readonly style="min-height:160px;font-size:13px">${esc(data)}</textarea></label>
       <div class="row" style="margin-top:14px"><button class="btn pri" id="bkCopy">Copy</button><button class="btn line" data-act="close">Done</button></div>`);
@@ -1014,6 +1041,79 @@ function tick() {
   else if (alerted !== A.restUntil) { const fresh = left > -4000; alerted = A.restUntil; if (fresh) { beep(); navigator.vibrate?.([90, 60, 90]); toast('Rest over. Next set.'); } if ($('[data-tick=rest]')) render(); }
 }
 setInterval(tick, 250);
+
+// ---------- first-run walkthrough: shown once per install, only to someone who starts with an empty app ----------
+const TK = 'liftlog.tips';
+const tips = (() => { try { return JSON.parse(localStorage.getItem(TK)) || {}; } catch { return {}; } })();
+const saveTips = () => { try { localStorage.setItem(TK, JSON.stringify(tips)); } catch {} };
+const TOURS = {
+  setup: [
+    { t: 'Welcome to Lift Log', x: 'A quick tour of getting set up. It takes about 30 seconds, and you can skip it any time.' },
+    { s: '.tpl article', t: 'Start from a split', x: 'Tap Use to load ready-made training days and exercises. Every lift, set, rep range and weight can be changed afterwards.' },
+    { s: '.tpl > button', t: 'Or build your own', x: 'Start from scratch to create your own days and exercises.' },
+    { s: 'nav button[data-id="program"]', t: 'Program', x: 'Your training days, in the order you rotate through them. Add, rename and reorder days, and tap any exercise to edit its sets, reps, weight step and rest.' },
+    { s: 'nav button[data-id="history"]', t: 'Calendar', x: 'What you’ve done and what’s coming next. Tap a day to plan a workout or log one you missed.' },
+    { s: 'nav button[data-id="progress"]', t: 'Progress', x: 'Strength over time, weekly volume, consistency and personal bests fill in as you log.' },
+    { s: 'nav button[data-id="settings"]', t: 'Settings', x: () => 'Units, display size, rest timer presets and backups.' + (window.claude ? '' : ' Your data lives only on this phone, so tap Copy backup every few weeks.') },
+    { t: () => days().length ? 'That’s the tour' : 'Pick a split to begin', x: () => days().length ? 'A few more tips appear on Train, and the first time you start a workout.' : 'Choose a template or start from scratch. A few more tips appear the first time you train.' },
+  ],
+  train: [
+    { s: '.hero h1', t: 'Today’s workout', x: 'This follows your rotation. When you finish a session, the next day comes up here.' },
+    { s: '.hero .chips', t: 'Train a different day', x: 'Tap any day to train it instead.' },
+    { s: '.plan .tg', t: 'Switch exercises on or off', x: 'Skipping one today? Turn it off. It stays in your program for next time.' },
+    { s: '.hero button[data-act="addToDay"]', t: 'Add an exercise', x: 'Pick one from your library or create a new one.' },
+    { s: '.hero button[data-act="start"]', t: 'Start', x: 'Starts the workout clock and opens your set table.' },
+  ],
+  live: [
+    { s: '.sr', t: 'Log each set', x: 'Weight is filled in for you. Change set 1 and the sets below it follow. Type the reps you did.' },
+    { s: '.sr .ck', t: 'Check it off', x: 'Tap the check to log the set. That starts your rest timer. Tap it again to undo.' },
+    { s: '.pre', t: 'Rest timer', x: 'Tap a time to restart the timer at that length. While you rest you also get −15 s, +15 s and Skip.' },
+    { s: 'button[data-act="addRow"]', t: 'More sets', x: 'Add set gives you another working set. Once a set is logged, ↳ Drop set adds a lighter one right under it.' },
+    { s: '[data-note]', t: 'Notes', x: 'Seat height, grip, how it felt. Your note shows up the next time you do this exercise.' },
+    { s: 'button.btn[data-act="curLift"]', t: 'Next exercise', x: 'Move on when you’re done, or tap any exercise in the list below.' },
+    { s: 'button[data-act="finish"]', t: 'Finish', x: 'Save the session, add calories from your watch, and confirm any weight increases for next time.' },
+  ],
+};
+const TOUR = { name: '', i: 0, steps: [], el: null };
+const tv = v => typeof v === 'function' ? v() : v;
+function tourStart(name) {
+  tips[name] = 1; saveTips();
+  const steps = TOURS[name].filter(st => !st.s || $(st.s));
+  if (!steps.length) return;
+  Object.assign(TOUR, { name, i: 0, steps }); $('#toast').hidden = true; $('#tour').hidden = false; tourShow(true);
+}
+function tourHi(el) { if (TOUR.el && TOUR.el !== el) TOUR.el.classList.remove('tour-hi'); TOUR.el = el; el?.classList.add('tour-hi'); }
+function tourShow(scroll) {
+  const st = TOUR.steps[TOUR.i]; if (!st) return tourEnd();
+  const el = st.s ? $(st.s) : null;
+  if (st.s && !el) { TOUR.steps.splice(TOUR.i, 1); return tourShow(scroll); }
+  tourHi(el);
+  if (el && scroll && main.contains(el)) el.scrollIntoView({ block: 'center' });
+  let pos = 'mid';
+  if (el) { const r = el.getBoundingClientRect(), b = document.body.getBoundingClientRect(); pos = ((r.top + r.bottom) / 2 - b.top) / (b.height || 1) > .5 ? 'top' : 'bot'; }
+  const n = TOUR.steps.length, last = TOUR.i === n - 1;
+  $('#tour .tcard').className = 'tcard ' + pos;
+  $('#tStep').textContent = `${TOUR.i + 1} of ${n}`;
+  $('#tDots').innerHTML = TOUR.steps.map((_, j) => `<i class="${j === TOUR.i ? 'on' : ''}"></i>`).join('');
+  $('#tTitle').textContent = tv(st.t); $('#tText').textContent = tv(st.x);
+  $('#tBack').hidden = TOUR.i === 0; $('#tSkip').hidden = last; $('#tNext').textContent = last ? 'Got it' : 'Next';
+  if (scroll) $('#tNext').focus({ preventScroll: true });
+}
+function tourEnd() { tourHi(null); TOUR.name = ''; $('#tour').hidden = true; setTimeout(tourAfterRender, 0); }
+function tourAfterRender() {
+  if (TOUR.name) return tourShow(false); // the screen was redrawn: point at the new copy of the element
+  if (!loaded || !sheet.hidden || UI.tab !== 'train') return;
+  if (!('new' in tips)) { tips.new = !days().length && !sessions().length ? 1 : 0; saveTips(); }
+  if (!tips.new) return;
+  if (S.active) { if (!tips.live) tourStart('live'); return; }
+  if (!tips.setup) return tourStart('setup');
+  const nd = days().length && nextDay();
+  if (!tips.train && nd && !nd.rest) tourStart('train');
+}
+$('#tNext').addEventListener('click', () => { TOUR.i++; TOUR.i < TOUR.steps.length ? tourShow(true) : tourEnd(); });
+$('#tBack').addEventListener('click', () => { if (TOUR.i) { TOUR.i--; tourShow(true); } });
+$('#tSkip').addEventListener('click', tourEnd);
+addEventListener('keydown', e => { if (e.key === 'Escape' && TOUR.name) tourEnd(); });
 
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ ui: { tab: UI.tab, sel: UI.sel, metric: UI.metric, day: UI.day, month: UI.month } }));
