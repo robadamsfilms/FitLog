@@ -73,6 +73,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .chip{flex:none;min-height:var(--t);padding:0 14px;border-radius:999px;border:1px solid var(--line);font-weight:600;color:var(--dim)}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips.two{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;justify-content:start;overflow-x:auto}
+.chip{white-space:nowrap}
 .seg{display:inline-grid;grid-auto-flow:column;background:var(--s2);border-radius:12px;padding:3px}
 .seg button{min-height:var(--t);min-width:var(--t);padding:0 14px;border-radius:9px;font-weight:600;color:var(--dim)}
 .seg button.on{background:var(--s3);color:var(--ink)}
@@ -337,7 +339,9 @@ const lifts = () => Object.entries(S.lifts).map(([id, l]) => ({ id, ...l })).sor
 const sessions = () => Object.entries(S.sessions).map(([id, s]) => ({ id, ...s, lifts: s.lifts || [] })).sort((a, b) => b.start - a.start);
 const L = id => S.lifts[id] ? { id, ...S.lifts[id] } : null;
 const dayCol = d => { if (!d) return PLATE.gray; if (!d.id) d = { ...d, id: Object.keys(S.days).find(k => S.days[k] === d) }; if (d.color && PLATE[d.color]) return PLATE[d.color]; if (d.rest) return PLATE.gray; const i = days().filter(x => !x.rest).findIndex(x => x.id === d.id); return Object.values(PLATE)[Math.max(0, i) % 5]; };
-const ABBR = { shoulders: 'Delts', triceps: 'Tris', biceps: 'Bis', hamstrings: 'Hams', quadriceps: 'Quads', upper: 'Upper', lower: 'Lower' };
+const ABBR = { shoulders: 'Delts', shoulder: 'Delts', triceps: 'Tris', biceps: 'Bis', hamstrings: 'Hams', hamstring: 'Hams', quadriceps: 'Quads', upper: 'Upper', lower: 'Lower', leg: 'Legs', arm: 'Arms', full: 'Full', glutes: 'Glutes', workout: 'Lift' };
+// Shown in two scrolling rows, filled column by column: body parts on top, push/pull/upper/lower below.
+const DAY_PRESETS = ['Chest Day', 'Push Day', 'Back Day', 'Pull Day', 'Leg Day', 'Upper Body', 'Shoulder Day', 'Lower Body', 'Arm Day', 'Full Body', 'Core Day', 'Cardio', 'Rest Day'];
 const dayShort = d => { if (d?.short) return d.short; const w = String(d?.name || '').split(/[\s/·,]+/).filter(Boolean)[0] || 'Workout'; return ABBR[w.toLowerCase()] || (w.length > 6 ? w.slice(0, 5) : w); };
 const onIds = d => (d.lifts || []).filter(id => S.lifts[id] && !(d.off || []).includes(id));
 const sw = (dayId, l, on) => `<button class="tg ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="Include ${esc(l.name)}" data-act="toggle" data-day="${dayId}" data-id="${l.id}"><span><i></i></span></button>`;
@@ -988,10 +992,20 @@ const ACT = {
 };
 function dayEditor(id) {
   const d = id ? S.days[id] : { name: '' };
-  openSheet(`<h2 id="sheetTitle">${id ? 'Edit day' : 'New day'}</h2><form id="df">${field('dName', 'Name', d.name, 'text', 'maxlength="40" required autocomplete="off" placeholder="e.g. Push day"')}
-    <div class="grid2" style="margin-top:12px">${field('dShort', 'Calendar label', d.short || '', 'text', 'maxlength="10" autocomplete="off" placeholder="' + esc(dayShort(d.name ? d : { name: 'Workout' })) + '"')}${sel('dColor', 'Colour', d.color || '', [['', 'Automatic'], ['red', 'Red'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['green', 'Green'], ['white', 'White'], ['gray', 'Grey']])}</div>
+  openSheet(`<h2 id="sheetTitle">${id ? 'Edit day' : 'New day'}</h2><form id="df">${field('dName', 'Name: tap one below or type your own', d.name, 'text', 'maxlength="40" required autocomplete="off" placeholder="e.g. Chest Day"')}
+    <div class="chips two" role="group" aria-label="Quick names" style="margin-top:10px">${DAY_PRESETS.map(n => `<button type="button" class="chip ${d.name === n ? 'on' : ''}" data-preset="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+    <div class="grid2" style="margin-top:12px">${field('dShort', 'Calendar label', d.short || '', 'text', 'maxlength="10" autocomplete="off" placeholder="' + esc(d.name ? dayShort({ name: d.name }) : 'e.g. Chest') + '"')}${sel('dColor', 'Colour', d.color || '', [['', 'Automatic'], ['red', 'Red'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['green', 'Green'], ['white', 'White'], ['gray', 'Grey']])}</div>
     <label class="tog" style="margin-top:8px"><input type="checkbox" id="dRest" ${d.rest ? 'checked' : ''}><span>Rest day (nothing to log)</span></label>
     <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn pri" type="submit">Save</button><button class="btn line" type="button" data-act="close">Cancel</button><span class="sp"></span>${id ? '<button class="btn bad" type="button" id="dDel">Delete day</button>' : ''}</div></form>`);
+  // Quick names fill the name field; the calendar label follows the name until someone types their own label.
+  const nm = panel.querySelector('#dName'), shf = panel.querySelector('#dShort'), rs = panel.querySelector('#dRest');
+  const follow = () => { const n = nm.value.trim(); shf.placeholder = n ? dayShort({ name: n }) : 'e.g. Chest'; panel.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('on', b.dataset.preset === n)); };
+  nm.addEventListener('input', follow);
+  panel.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+    const n = b.dataset.preset; nm.value = n;
+    if (n === 'Rest Day') { if (!rs.checked) { rs.checked = true; rs.dataset.byPreset = '1'; } } else if (rs.dataset.byPreset) { rs.checked = false; rs.dataset.byPreset = ''; }
+    follow();
+  }));
   panel.querySelector('#df').onsubmit = e => { e.preventDefault(); const name = val('dName').trim(); if (!name) return panel.querySelector('#dName').focus();
     const rest = !!panel.querySelector('#dRest')?.checked, short = val('dShort').trim().slice(0, 10), color = val('dColor'); if (id) put('days', id, { ...S.days[id], name, rest, short, color }); else put('days', uid(), { name, rest, short, color, order: days().length, lifts: [], off: [] }); closeSheet(); };
   const del = panel.querySelector('#dDel');
