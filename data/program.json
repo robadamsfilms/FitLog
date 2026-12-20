@@ -91,7 +91,7 @@
       "rmax": 15,
       "rmin": 10,
       "sets": 2,
-      "w": 0
+      "w": 40
     },
     "cable-rows": {
       "created": 1797611400000,
@@ -163,7 +163,7 @@
       "rmax": 15,
       "rmin": 10,
       "sets": 2,
-      "w": 0
+      "w": 40
     },
     "dumbbell-hammer-curls": {
       "created": 1797611400000,
@@ -267,11 +267,11 @@
       "name": "Incline Dumbbell Press",
       "notes": "",
       "opt": 1,
-      "rest": 90,
+      "rest": 120,
       "rmax": 12,
       "rmin": 8,
       "sets": 2,
-      "w": 0
+      "w": 105
     },
     "incline-leg-lifts": {
       "created": 1797611400000,
@@ -434,6 +434,96 @@
       "rmin": 10,
       "sets": 2,
       "w": 658
+    },
+    "mxulqm92gzw7z": {
+      "created": 1797695926310,
+      "deloadAfter": 3,
+      "deloadPct": 10,
+      "equip": "Dumbbell",
+      "fails": 0,
+      "group": "Chest",
+      "inc": 5,
+      "mode": "manual",
+      "name": "Incline Dumbbell Press 30",
+      "notes": "",
+      "opt": 1,
+      "rest": 120,
+      "rmax": 12,
+      "rmin": 8,
+      "sets": 3,
+      "w": 85
+    },
+    "mxunhheelxyvj": {
+      "created": 1797698859350,
+      "deloadAfter": 3,
+      "deloadPct": 10,
+      "equip": "Dumbbell",
+      "fails": 0,
+      "group": "Arms",
+      "inc": 5,
+      "mode": "auto",
+      "name": "Overhead Tricep Ext - DB",
+      "notes": "",
+      "opt": 1,
+      "rest": 120,
+      "rmax": 12,
+      "rmin": 8,
+      "sets": 2,
+      "w": 60
+    },
+    "mxunui10cv0kn": {
+      "created": 1797699466693,
+      "deloadAfter": 3,
+      "deloadPct": 10,
+      "equip": "Cable",
+      "fails": 1,
+      "group": "Arms",
+      "inc": 5,
+      "mode": "auto",
+      "name": "Tricep Rope Pulldowns",
+      "notes": "",
+      "opt": 1,
+      "rest": 120,
+      "rmax": 12,
+      "rmin": 8,
+      "sets": 2,
+      "w": 72
+    },
+    "mxuo4h5r0dppk": {
+      "created": 1797699932127,
+      "deloadAfter": 3,
+      "deloadPct": 10,
+      "equip": "Cable",
+      "fails": 0,
+      "group": "Core",
+      "inc": 5,
+      "mode": "auto",
+      "name": "Weighted Crunches",
+      "notes": "",
+      "opt": 1,
+      "rest": 120,
+      "rmax": 12,
+      "rmin": 8,
+      "sets": 2,
+      "w": 92.5
+    },
+    "mxuojfmgfjkwb": {
+      "created": 1797700629976,
+      "deloadAfter": 3,
+      "deloadPct": 10,
+      "equip": "Bodyweight",
+      "fails": 0,
+      "group": "Core",
+      "inc": 5,
+      "mode": "auto",
+      "name": "Incline Leg Lifts",
+      "notes": "",
+      "opt": 1,
+      "rest": 120,
+      "rmax": 12,
+      "rmin": 8,
+      "sets": 2,
+      "w": 45
     },
     "overhead-dumbbell-press": {
       "created": 1797611400000,
@@ -631,7 +721,7 @@
       "rmax": 10,
       "rmin": 6,
       "sets": 2,
-      "w": 0
+      "w": 5
     },
     "weighted-pull-ups": {
       "created": 1797611400000,

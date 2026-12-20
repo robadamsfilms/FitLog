@@ -330,6 +330,12 @@ function useLocal() {
   let o = null; try { o = JSON.parse(localStorage.getItem(LS)); } catch {}
   if (o) Object.assign(S, { lifts: o.lifts || {}, days: o.days || {}, sessions: o.sessions || {}, plan: o.plan || {}, settings: { ...DEF, ...(o.settings || {}) }, active: o.active || null });
   loaded = true; applyAccent(); render();
+  // A copy hosted on its own (Home Screen web app) starts from the program file shipped beside it, the first time only.
+  if (!o) fetch('data/program.json').then(r => r.ok ? r.json() : null).then(p => {
+    if (!p || p.app !== 'lift-log' || Object.keys(S.lifts).length || Object.keys(S.days).length) return;
+    S.lifts = p.lifts && typeof p.lifts === 'object' ? p.lifts : {}; S.days = p.days && typeof p.days === 'object' ? p.days : {};
+    saveLocal(); render();
+  }).catch(() => {});
 }
 async function boot(saved) {
   Object.assign(UI, saved?.ui || {});
