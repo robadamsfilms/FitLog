@@ -17,11 +17,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0E0F11;--s1:#16171A;--s2:#1E2024;--s3:#2A2D33;--line:#2C2F35;--ink:#F2F0EA;--dim:#A3A5AD;--faint:#6E7078;--acc:#FF4B2B;--on:#fff;--warn:#FFB347;--num:"Barlow Condensed","Arial Narrow",Impact,sans-serif}
+:root{color-scheme:dark;--bg:#0E0F11;--s1:#16171A;--s2:#1E2024;--s3:#2A2D33;--line:#2C2F35;--ink:#F2F0EA;--dim:#A3A5AD;--faint:#6E7078;--acc:#FF4B2B;--on:#fff;--warn:#FFB347;--num:"Barlow Condensed","Arial Narrow",Impact,sans-serif;--z:.75}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;background:var(--bg)}
-body{color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden}
+body{color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;zoom:var(--z)}
+/* Display size: the whole interface is drawn at --z. Typing fields stay at 16px on screen so iPhone doesn't zoom in when you tap one. */
+textarea{font-size:calc(16px / var(--z))!important}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -33,14 +35,14 @@ p{margin:0}
 <body>
 <style>
 #app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;max-width:820px;margin:0 auto}
-header{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:center;gap:10px;padding:calc(10px + calc(env(safe-area-inset-top,0px) / var(--z))) max(16px,calc(env(safe-area-inset-right,0px) / var(--z))) 8px max(16px,calc(env(safe-area-inset-left,0px) / var(--z)))}
 .brand{font-family:var(--num);font-weight:700;font-size:24px}
 .mark{width:26px;height:26px}
 #sync{margin-left:auto;font-size:13px;color:var(--dim);display:flex;align-items:center;gap:6px}
 #sync i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
 #sync.ok i{background:#3DDC84}#sync.warn i{background:var(--warn)}
-main{overflow-y:auto;overscroll-behavior:contain;padding:4px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--s1);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+main{overflow-y:auto;overscroll-behavior:contain;padding:4px max(16px,calc(env(safe-area-inset-right,0px) / var(--z))) 32px max(16px,calc(env(safe-area-inset-left,0px) / var(--z)))}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--s1);border-top:1px solid var(--line);padding-bottom:calc(env(safe-area-inset-bottom,0px) / var(--z))}
 nav button{display:grid;justify-items:center;gap:2px;padding:8px 0 6px;min-height:58px;font-size:13px;color:var(--faint);font-weight:500}
 nav button[aria-current]{color:var(--ink)}nav button[aria-current] svg{color:var(--acc)}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -80,7 +82,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .sec>h2{font-size:26px;margin-bottom:10px}
 .big{font-size:52px}
 .f{display:grid;gap:6px}
-.f input,.f select,.f textarea{width:100%;min-height:48px;border-radius:12px;background:var(--s2);border:1px solid var(--line);padding:10px 12px;font-size:16px}
+.f input,.f select,.f textarea{width:100%;min-height:48px;border-radius:12px;background:var(--s2);border:1px solid var(--line);padding:10px 12px;font-size:calc(16px / var(--z))}
 .f textarea{min-height:84px;resize:vertical}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
@@ -145,7 +147,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .sr .k{font-family:var(--num);font-size:20px;font-weight:700;line-height:1}
 .sr .k small{display:block;font-family:Barlow,sans-serif;font-size:13px;font-weight:500;color:var(--faint);margin-top:2px}
 .sr .pv{font-size:15px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sr input{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:center;font-family:var(--num);font-weight:600;font-size:22px;padding:0 2px;appearance:textfield;-moz-appearance:textfield}
+.sr input{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:center;font-family:var(--num);font-weight:600;font-size:max(22px, calc(16px / var(--z)));padding:0 2px;appearance:textfield;-moz-appearance:textfield}
 .sr input::-webkit-outer-spin-button,.sr input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .sr input:focus{outline:none;border-color:var(--acc)}
 .ck{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--s3);color:var(--dim)}
@@ -243,10 +245,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #sheet{position:fixed;inset:0;z-index:20;display:grid;align-items:end;justify-items:center}
 #sheet[hidden]{display:none}
 #sheet .scrim{position:absolute;inset:0;background:rgba(0,0,0,.62)}
-#sheet .panel{position:relative;width:min(640px,100%);max-height:92%;overflow-y:auto;background:var(--s1);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom,0px));animation:up .22s ease-out}
+#sheet .panel{position:relative;width:min(640px,100%);max-height:92%;overflow-y:auto;background:var(--s1);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:18px 18px calc(20px + calc(env(safe-area-inset-bottom,0px) / var(--z)));animation:up .22s ease-out}
 #sheet .panel h2{font-size:32px;margin-bottom:12px}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
-#toast{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top,0px));width:max-content;transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;font-weight:600;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#toast{position:fixed;left:50%;top:calc(58px + calc(env(safe-area-inset-top,0px) / var(--z)));width:max-content;transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;font-weight:600;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 8px 30px rgba(0,0,0,.4)}
 #toast[hidden]{display:none}
 #toast button{color:var(--acc);font-weight:700;min-height:36px;padding:0 6px}
 </style>
@@ -261,7 +263,10 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 const LS = 'liftlog.v1';
-const DEF = { unit: 'lb', bar: 45, rest: 120, autoRest: true, sound: true, accent: 'red', goal: 3, next: '', presets: [45, 60, 90, 120, 180], dropPct: 20 };
+const DEF = { unit: 'lb', bar: 45, rest: 120, autoRest: true, sound: true, accent: 'red', goal: 3, next: '', presets: [45, 60, 90, 120, 180], dropPct: 20, scale: 0.75 };
+const ZK = 'liftlog.z', SCALES = [[0.65, '65%'], [0.75, '75%'], [0.85, '85%'], [1, '100%']];
+const zOf = v => Math.min(1, Math.max(0.6, +v || 0.75));
+try { const z0 = localStorage.getItem(ZK); if (z0) document.documentElement.style.setProperty('--z', zOf(z0)); } catch {}
 const presets = () => (Array.isArray(S.settings.presets) && S.settings.presets.length ? S.settings.presets : DEF.presets).filter(x => x > 0).slice(0, 8);
 const parsePresets = t => [...new Set(String(t).split(/[,\s]+/).map(x => x.includes(':') ? (+x.split(':')[0] || 0) * 60 + (+x.split(':')[1] || 0) : +x).filter(x => x >= 5 && x <= 1800).map(Math.round))].sort((a, b) => a - b).slice(0, 8);
 const ACC = { red: ['#FF4B2B', '#fff'], blue: ['#3D7BFF', '#fff'], yellow: ['#FFC93C', '#141414'], green: ['#2FD07B', '#0E1410'] };
@@ -322,7 +327,7 @@ function drop(col, id) { const o = { ...S[col] }; delete o[id]; S[col] = o; if (
 function setMeta(key, data) { S[key] = data; if (db) write('meta/' + key, () => data ? db.doc('meta/' + key).set(clone(data)) : db.doc('meta/' + key).delete()); else saveLocal(); }
 const setSetting = (k, v) => { setMeta('settings', { ...S.settings, [k]: v }); applyAccent(); };
 
-function applyAccent() { const [a, on] = ACC[S.settings.accent] || ACC.red; document.documentElement.style.setProperty('--acc', a); document.documentElement.style.setProperty('--on', on); }
+function applyAccent() { const [a, on] = ACC[S.settings.accent] || ACC.red, z = zOf(S.settings.scale); document.documentElement.style.setProperty('--acc', a); document.documentElement.style.setProperty('--on', on); document.documentElement.style.setProperty('--z', z); try { localStorage.setItem(ZK, z); } catch {} }
 
 function useLocal() {
   if (mode === 'db') return;
@@ -722,6 +727,7 @@ VIEW.settings = () => {
   const st = S.settings;
   return `<h1 style="font-size:44px;margin:6px 0 14px">Settings</h1>
   <section class="card stack">
+    <div class="row"><span style="font-weight:600">Display size</span><span class="sp"></span><div class="seg" role="group" aria-label="Display size">${SCALES.map(([v, n]) => `<button class="${v === zOf(st.scale) ? 'on' : ''}" data-act="scale" data-id="${v}">${n}</button>`).join('')}</div></div>
     <div class="row"><span style="font-weight:600">Units</span><span class="sp"></span><div class="seg" role="group" aria-label="Units">${['lb', 'kg'].map(u => `<button class="${u === U() ? 'on' : ''}" data-act="unit" data-id="${u}">${u}</button>`).join('')}</div></div>
     <div class="grid2"><label class="f"><span class="lbl">Bar weight (${U()})</span><input id="setBar" type="number" inputmode="decimal" step="any" min="0" value="${esc(st.bar)}" data-set="bar"></label>
       <label class="f"><span class="lbl">Default rest (seconds)</span><input id="setRest" type="number" inputmode="numeric" min="0" step="5" value="${esc(st.rest)}" data-set="rest"></label>
@@ -943,6 +949,7 @@ const ACT = {
       setMeta('settings', { ...S.settings, unit: to, bar: to === 'kg' ? 20 : 45 }); closeSheet(); };
     panel.querySelector('#uOnly').onclick = () => { setSetting('unit', to); closeSheet(); }; },
   accent: d => { setSetting('accent', d.id); render(); },
+  scale: d => { setSetting('scale', zOf(d.id)); render(); },
   export: () => { const data = JSON.stringify({ app: 'lift-log', v: 1, at: new Date().toISOString(), settings: S.settings, lifts: S.lifts, days: S.days, sessions: S.sessions, plan: S.plan });
     openSheet(`<h2 id="sheetTitle">Backup</h2><p class="note">Copy this text and keep it somewhere safe. Paste it into Restore to bring everything back.</p><label class="f" style="margin-top:12px"><span class="lbl">Backup (${Math.round(data.length / 1024)} KB)</span><textarea id="bk" readonly style="min-height:160px;font-size:13px">${esc(data)}</textarea></label>
       <div class="row" style="margin-top:14px"><button class="btn pri" id="bkCopy">Copy</button><button class="btn line" data-act="close">Done</button></div>`);
