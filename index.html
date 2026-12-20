@@ -970,7 +970,7 @@ const ACT = {
     panel.querySelector('#uOnly').onclick = () => { setSetting('unit', to); closeSheet(); }; },
   accent: d => { setSetting('accent', d.id); render(); },
   scale: d => { setSetting('scale', zOf(d.id)); render(); },
-  tourReplay: () => { for (const k in tips) delete tips[k]; tips.new = 1; saveTips(); UI.tab = 'train'; UI.day = ''; main.scrollTop = 0; render(); },
+  tourReplay: () => { setSetting('tips', { new: 1 }); UI.tab = 'train'; UI.day = ''; main.scrollTop = 0; render(); },
   export: () => { const data = JSON.stringify({ app: 'lift-log', v: 1, at: new Date().toISOString(), settings: S.settings, lifts: S.lifts, days: S.days, sessions: S.sessions, plan: S.plan });
     openSheet(`<h2 id="sheetTitle">Backup</h2><p class="note">Copy this text and keep it somewhere safe. Paste it into Restore to bring everything back.</p><label class="f" style="margin-top:12px"><span class="lbl">Backup (${Math.round(data.length / 1024)} KB)</span><textarea id="bk" readonly style="min-height:160px;font-size:13px">${esc(data)}</textarea></label>
       <div class="row" style="margin-top:14px"><button class="btn pri" id="bkCopy">Copy</button><button class="btn line" data-act="close">Done</button></div>`);
@@ -1043,9 +1043,11 @@ function tick() {
 setInterval(tick, 250);
 
 // ---------- first-run walkthrough: shown once per install, only to someone who starts with an empty app ----------
-const TK = 'liftlog.tips';
-const tips = (() => { try { return JSON.parse(localStorage.getItem(TK)) || {}; } catch { return {}; } })();
-const saveTips = () => { try { localStorage.setItem(TK, JSON.stringify(tips)); } catch {} };
+// Which tours someone has seen is kept with their settings (their database in Claude, this phone otherwise),
+// so wiping the app's data brings the walkthrough back once. Older copies kept it in localStorage.
+const legacyTips = (() => { try { return JSON.parse(localStorage.getItem('liftlog.tips')) || null; } catch { return null; } })();
+const tipsGet = () => ({ ...(S.settings.tips || (mode === 'db' ? null : legacyTips) || {}) });
+const tipsSet = patch => setSetting('tips', { ...tipsGet(), ...patch });
 const TOURS = {
   setup: [
     { t: 'Welcome to Lift Log', x: 'A quick tour of getting set up. It takes about 30 seconds, and you can skip it any time.' },
@@ -1077,7 +1079,7 @@ const TOURS = {
 const TOUR = { name: '', i: 0, steps: [], el: null };
 const tv = v => typeof v === 'function' ? v() : v;
 function tourStart(name) {
-  tips[name] = 1; saveTips();
+  tipsSet({ [name]: 1 });
   const steps = TOURS[name].filter(st => !st.s || $(st.s));
   if (!steps.length) return;
   Object.assign(TOUR, { name, i: 0, steps }); $('#toast').hidden = true; $('#tour').hidden = false; tourShow(true);
@@ -1103,8 +1105,8 @@ function tourEnd() { tourHi(null); TOUR.name = ''; $('#tour').hidden = true; set
 function tourAfterRender() {
   if (TOUR.name) return tourShow(false); // the screen was redrawn: point at the new copy of the element
   if (!loaded || !sheet.hidden || UI.tab !== 'train') return;
-  const empty = !days().length && !sessions().length; // an app that starts (or is wiped) empty gets the walkthrough once
-  if (!('new' in tips) || (empty && !tips.setup)) { tips.new = empty ? 1 : 0; saveTips(); }
+  const tips = tipsGet(), empty = !days().length && !sessions().length; // an app that starts (or is wiped) empty gets the walkthrough once
+  if (!('new' in tips) || (empty && !tips.setup)) { const nv = empty ? 1 : 0; if (tips.new !== nv) tipsSet({ new: nv }); tips.new = nv; }
   if (!tips.new) return;
   if (S.active) { if (!tips.live) tourStart('live'); return; }
   if (!tips.setup) return tourStart('setup');
