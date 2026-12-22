@@ -9,6 +9,7 @@ The live app runs as a Claude artifact. It keeps your exercises, program days an
 - **Drop sets on any set.** Tap a set's number in the workout to add a drop set right under that set, even on a one-set exercise. Each drop starts 20% lighter than the set above it (change the cut in Settings), you can stack several, and logging one leaves the rest timer running. Removing a set removes its drop sets with it.
 - **"Time to move up?" nudge.** When an exercise comes up and last time at least one working set reached 10 reps (change the number in Settings, 0 turns it off) at the weight you're about to start with, the app offers +5 or +10 lb (+2.5 or +5 kg). Pick one and set 1 starts there, with the sets after it following. It asks once per exercise per workout, and you can turn it off for a single exercise.
 - **Bodyweight exercises read BW.** New exercises named like a bodyweight move (pull-ups, chin-ups, dips, push-ups, leg raises and similar) get Bodyweight picked automatically, and their weight box shows BW instead of a barbell weight. Type +25 for added weight.
+- **Progress = the last 5 days.** The Progress tab opens on total load (weight × reps, drop sets included) and volume (sets and reps) for the last 5 days, compared with the 5 days before, with a bar per day, each workout, which exercises carried the load, and a 60-day trend in 5-day blocks. A dropdown below picks any exercise for its own chart.
 - **Beta tab** for testers to send bug reports and suggestions, plus a first-run walkthrough.
 
 ## What's in this repository

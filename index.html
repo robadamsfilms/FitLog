@@ -197,6 +197,18 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .up{color:#3DDC84}.down{color:var(--warn)}
 .chart{width:100%;height:230px;display:block;margin-top:8px}
 .chart text{font-family:Barlow,sans-serif;font-size:13px;fill:var(--dim)}
+.dbars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:16px;align-items:end}
+.dcol{display:grid;grid-template-rows:auto 150px auto;justify-items:stretch;text-align:center;gap:4px}
+.dv{font-family:var(--num);font-weight:600;font-size:15px;color:var(--dim);min-height:18px}
+.dbar{display:flex;align-items:flex-end;height:150px;background:var(--s2);border-radius:8px;overflow:hidden}
+.dbar i{display:block;width:100%;border-radius:8px 8px 0 0}
+.dl{font-size:13px;color:var(--faint);line-height:1.25}.dl b{display:block;font-weight:600;font-size:14px}
+.dcol.now .dl{color:var(--ink)}
+.wl{list-style:none;margin:0;padding:0}.wl li button{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;min-height:var(--t);padding:10px 0;border-bottom:1px solid var(--line);color:inherit}
+.wl .dot{width:12px;height:12px;border-radius:50%}.wl .wn,.wl .wv{display:grid}.wl .wv{text-align:right}
+.hb{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:12px}.hb li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+.hb .hn{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb .hv{font-family:var(--num);font-weight:600}
+.hb i{grid-column:1/-1;display:block;height:8px;border-radius:4px;background:var(--acc);min-width:0}.hb .lbl{grid-column:1/-1}
 .vbars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;align-items:end;height:150px;margin-top:12px}
 .vbars div{display:grid;align-items:end;height:100%}
 .vbars i{display:block;border-radius:6px 6px 3px 3px;background:var(--s3);min-height:3px}
@@ -609,9 +621,56 @@ function hist() {
 // Bodyweight lifts (no added weight logged) are judged by reps, not by an estimated 1RM of zero.
 const bestOf = H => H.pts.reduce((a, p) => (H.bw ? p.reps > a.reps : p.e1 > a.e1) ? p : a, H.pts[0]);
 const setLbl = (id, w) => +w > 0 ? (S.lifts[id] && BW(S.lifts[id]) ? 'BW+' : '') + fmt(w) : 'BW';
+// Overall load and volume over a block of days. Load = weight × reps for every set, drop sets included (bodyweight reps add
+// no load unless weight was added). Volume = working sets and reps.
+const WIN = 5;
+const dayAdd = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
+function tally(from, to) {
+  const t = { load: 0, sets: 0, drops: 0, reps: 0, n: 0, ms: 0, list: [], by: {} };
+  for (const s of sessions()) {
+    if (s.start < from || s.start >= to) continue;
+    let load = 0, sets = 0, drops = 0, reps = 0;
+    for (const x of s.lifts) for (const z of x.sets || []) {
+      const w = inU(z.w, s.unit), r = +z.r || 0, v = w * r; load += v; reps += r; z.d ? drops++ : sets++;
+      const b = t.by[x.id] ||= { id: x.id, name: S.lifts[x.id]?.name || x.name, load: 0, sets: 0, reps: 0, bw: true }; b.load += v; b.reps += r; if (!z.d) b.sets++; if (w > 0) b.bw = false;
+    }
+    const ms = Math.max(0, (s.end || s.start) - s.start);
+    t.load += load; t.sets += sets; t.drops += drops; t.reps += reps; t.n++; t.ms += ms; t.list.push({ s, load, sets, drops, reps, ms });
+  }
+  return t;
+}
+const pct = (a, b) => b > 0 ? Math.round((a - b) / b * 100) : null;
+const chgTxt = (a, b, what) => { const c = pct(a, b); return c == null ? '' : `<p class="lbl ${c > 0 ? 'up' : c < 0 ? 'down' : ''}">${c > 0 ? '▲ ' : c < 0 ? '▼ ' : ''}${Math.abs(c)}% ${what}</p>`; };
+function overview() {
+  const t0 = d0(Date.now()), from = dayAdd(t0, -(WIN - 1)), to = dayAdd(t0, 1), u = U();
+  const T = tally(from, to), P = tally(dayAdd(from, -WIN), from);
+  // one column per day: load that day, coloured by the workout trained
+  const cols = Array.from({ length: WIN }, (_, i) => { const a = dayAdd(from, i), b = dayAdd(a, 1), it = T.list.filter(x => x.s.start >= a && x.s.start < b); return { t: a, load: it.reduce((v, x) => v + x.load, 0), sets: it.reduce((v, x) => v + x.sets, 0), it }; });
+  const cmax = Math.max(1, ...cols.map(c => c.load));
+  const bars = cols.map(c => { const s = c.it[0]?.s, d = s ? S.days[s.day] || { name: s.name } : null, col = d ? dayCol(d) : 'var(--s3)', lbl = s ? dayShort(d) : '';
+    return `<div class="dcol${dayDiff(c.t, Date.now()) === 0 ? ' now' : ''}"><span class="dv">${c.load ? kfmt(c.load) : c.sets ? c.sets + ' sets' : ''}</span><div class="dbar"><i style="height:${c.load ? Math.max(4, c.load / cmax * 100) : c.sets ? 4 : 0}%;background:${col}"></i></div><span class="dl">${dayDiff(c.t, Date.now()) === 0 ? 'Today' : fdate(c.t, { weekday: 'short' })}<b style="color:${s ? col : 'var(--faint)'}">${esc(lbl || '–')}</b></span></div>`; }).join('');
+  const top = Object.values(T.by).sort((a, b) => (b.load - a.load) || (b.reps - a.reps)).slice(0, 6), tmax = Math.max(1, ...top.map(x => x.load));
+  // longer view: the same 5-day blocks going back 60 days
+  const blocks = Array.from({ length: 12 }, (_, i) => { const a = dayAdd(from, -(11 - i) * WIN); return { t: a, v: tally(a, dayAdd(a, WIN)).load }; }), bmax = Math.max(1, ...blocks.map(b => b.v));
+  return `<section class="headline">
+      <div class="row" style="align-items:baseline"><h1 style="margin:0">Last ${WIN} days</h1><span class="sp"></span><span class="lbl">${fdate(from)} – today</span></div>
+      <div class="kpi">
+        <div><p class="lbl">Total load</p><p class="num">${kfmt(T.load)} ${u}</p>${chgTxt(T.load, P.load, 'vs the 5 days before')}</div>
+        <div><p class="lbl">Volume</p><p class="num">${T.sets} sets</p><p class="lbl">${T.reps.toLocaleString()} reps${T.drops ? ' · ' + plural(T.drops, 'drop set') : ''}</p></div>
+        <div><p class="lbl">Workouts</p><p class="num">${T.n}</p><p class="lbl">${T.n ? mins(T.ms) : 'none yet'}</p></div></div>
+      <div class="dbars" role="img" aria-label="Load per day, last ${WIN} days">${bars}</div>
+      ${T.n ? '' : `<p class="note" style="margin-top:10px">No workouts in the last ${WIN} days. Finish one and it shows up here.</p>`}
+    </section>
+    ${T.n ? `<section class="sec"><h2>Workouts</h2><ul class="wl">${T.list.map(x => { const d = S.days[x.s.day] || { name: x.s.name }; return `<li><button data-act="sess" data-id="${x.s.id}"><i class="dot" style="background:${dayCol(d)}"></i><span class="wn"><b>${esc(x.s.name || d.name)}</b><span class="lbl">${fdate(x.s.start, { weekday: 'short', month: 'short', day: 'numeric' })} · ${mins(x.ms)}</span></span><span class="wv"><b class="num">${kfmt(x.load)} ${u}</b><span class="lbl">${x.sets} sets · ${x.reps} reps</span></span></button></li>`; }).join('')}</ul></section>
+    <section class="sec card"><div class="row hd"><h2 style="font-size:24px">Where the load went</h2></div>
+      <ul class="hb">${top.map(x => `<li><span class="hn">${esc(x.name)}</span><span class="hv">${x.bw ? x.reps + ' reps' : kfmt(x.load) + ' ' + u}</span><i style="width:${x.bw ? 0 : Math.max(2, x.load / tmax * 100)}%"></i><span class="lbl">${plural(x.sets, 'set')} · ${x.reps} reps${x.bw ? ' · bodyweight' : ''}</span></li>`).join('')}</ul></section>` : ''}
+    <section class="sec card"><div class="row hd"><h2 style="font-size:24px">Load trend</h2><span class="sp"></span><span class="lbl">${WIN}-day blocks</span></div>
+      <div class="vbars" role="img" aria-label="Total load per ${WIN}-day block, last 60 days">${blocks.map((b, i) => `<div class="${i === 11 ? 'now' : ''}" title="${fdate(b.t)}: ${kfmt(b.v)} ${u}"><i style="height:${b.v / bmax * 100}%"></i></div>`).join('')}</div>
+      <div class="axis"><span>${fdate(blocks[0].t)}</span><span>Last ${WIN} days</span></div></section>`;
+}
 VIEW.progress = () => {
   const ss = sessions();
-  if (!ss.length) return `<div class="empty"><h2>No sessions yet</h2><p>Finish a workout and your charts start here: estimated 1RM, top sets, weekly volume, consistency and calories.</p><button class="btn pri" style="margin-top:16px" data-act="tab" data-id="train">Go train</button></div>`;
+  if (!ss.length) return `<div class="empty"><h2>No sessions yet</h2><p>Finish a workout and your charts start here: total load and volume for the last 5 days, each exercise’s progress, consistency and calories.</p><button class="btn pri" style="margin-top:16px" data-act="tab" data-id="train">Go train</button></div>`;
   const h = hist(), ids = Object.keys(h).sort((a, b) => (h[a].bw - h[b].bw) || (h[b].pts.length - h[a].pts.length)), sel = h[UI.sel] ? UI.sel : ids[0];
   let top = '';
   if (sel) {
@@ -619,9 +678,8 @@ VIEW.progress = () => {
     const ch = val(last) - val(since), bestP = bestOf(h[sel]), un = bw ? 'reps' : U();
     const name = { e1: 'Estimated 1RM', top: 'Top set weight', vol: 'Volume per session', reps: 'Most reps in a set' }[key];
     const pts = P.map(p => ({ x: p.t, y: Math.round(val(p) * 10) / 10 }));
-    top = `<section class="headline">
-      <div class="chips" role="group" aria-label="Choose a lift">${ids.map(i => `<button class="chip ${i === sel ? 'on' : ''}" data-act="selLift" data-id="${i}">${esc(h[i].name)}</button>`).join('')}</div>
-      <h1 style="margin-top:16px">${esc(h[sel].name)}</h1>
+    top = `<section class="sec card"><div class="row hd"><h2 style="font-size:24px">Exercise</h2></div>
+      <label class="f"><span class="lbl">Choose an exercise</span><select id="pSel">${ids.map(i => `<option value="${i}" ${i === sel ? 'selected' : ''}>${esc(h[i].name)}</option>`).join('')}</select></label>
       <div class="kpi"><div><p class="lbl">${name}</p><p class="num">${key === 'vol' ? kfmt(val(last)) : fmt(Math.round(val(last)))} ${un}</p></div>
         <div><p class="lbl">Change since ${fdate(since.t)}</p><p class="num ${ch > 0 ? 'up' : ch < 0 ? 'down' : ''}">${ch > 0 ? '+' : ch < 0 ? '−' : '±'}${key === 'vol' ? kfmt(Math.abs(ch)) : fmt(Math.abs(Math.round(ch)))} ${un}</p></div>
         <div><p class="lbl">Best set</p><p class="num">${setLbl(sel, bestP.bs.w)} × ${bestP.bs.r}</p></div></div>
@@ -629,21 +687,15 @@ VIEW.progress = () => {
       <svg class="chart" data-pts='${JSON.stringify(pts)}' data-unit="${un}" role="img" aria-label="${esc(name)} over ${P.length} sessions"></svg>
       <p class="lbl">${plural(P.length, 'session')}. ${bw ? 'Bodyweight only so far, so this charts your best set’s reps. Log added weight (like +25) and it switches to strength.' : 'Estimated 1RM uses the Epley formula: weight × (1 + reps ÷ 30).'}</p></section>`;
   }
-  // weekly volume, 12 weeks
-  const w0 = monday(Date.now()), weeks = Array.from({ length: 12 }, (_, i) => ({ t: w0 - (11 - i) * 7 * 864e5, v: 0, n: 0 }));
-  for (const s of ss) { const i = Math.round((monday(s.start) - weeks[0].t) / (7 * 864e5)); if (i >= 0 && i < 12) { weeks[i].n++; weeks[i].v += s.lifts.reduce((a, x) => a + (x.sets || []).reduce((b, z) => b + inU(z.w, s.unit) * z.r, 0), 0); } }
-  const vmax = Math.max(1, ...weeks.map(w => w.v)), avg = weeks.slice(0, 11).filter(w => w.v).reduce((a, w, _, arr) => a + w.v / arr.length, 0);
   // consistency, 16 weeks
-  const startH = w0 - 15 * 7 * 864e5, on = new Set(ss.map(s => dayDiff(s.start, startH))), td = dayDiff(Date.now(), startH);
+  const w0 = monday(Date.now()), startH = w0 - 15 * 7 * 864e5, on = new Set(ss.map(s => dayDiff(s.start, startH))), td = dayDiff(Date.now(), startH);
   const cells = Array.from({ length: 112 }, (_, i) => `<i class="${i > td ? 'fut' : on.has(i) ? 'on' : ''}"></i>`).join('');
   const n16 = ss.filter(s => s.start >= startH).length;
   // calories
   const kc = ss.filter(s => +s.kcal > 0).slice(0, 12).reverse(), kmax = Math.max(1, ...kc.map(s => +s.kcal));
   // PRs
   const prs = ids.map(i => ({ id: i, name: h[i].name, bw: h[i].bw, b: bestOf(h[i]) })).sort((a, b) => (a.bw - b.bw) || (b.b.e1 - a.b.e1));
-  return top + `<section class="sec card"><div class="row hd"><h2 style="font-size:24px">Weekly volume</h2><span class="sp"></span><span class="lbl">This week ${kfmt(weeks[11].v)} ${U()}${avg ? ' · avg ' + kfmt(avg) : ''}</span></div>
-      <div class="vbars" role="img" aria-label="Weekly volume, last 12 weeks">${weeks.map((w, i) => `<div class="${i === 11 ? 'now' : ''}" title="${fdate(w.t)}: ${kfmt(w.v)} ${U()}"><i style="height:${w.v / vmax * 100}%"></i></div>`).join('')}</div>
-      <div class="axis"><span>${fdate(weeks[0].t)}</span><span>This week</span></div></section>
+  return overview() + top + `
     <section class="sec card"><div class="row hd"><h2 style="font-size:24px">Consistency</h2><span class="sp"></span><span class="lbl">${plural(n16, 'session')} in 16 weeks</span></div>
       <div class="heat" role="img" aria-label="Training days, last 16 weeks">${cells}</div><div class="axis"><span>${fdate(startH)}</span><span>Today</span></div></section>
     <section class="sec card"><div class="row hd"><h2 style="font-size:24px">Calories</h2><span class="sp"></span>${kc.length ? `<span class="lbl">avg ${Math.round(kc.reduce((a, s) => a + +s.kcal, 0) / kc.length)} kcal</span>` : ''}</div>
@@ -1081,6 +1133,7 @@ main.addEventListener('focusin', e => { const x = e.target; if (x.dataset?.f ===
 main.addEventListener('input', e => { const x = e.target; if (x.id === 'fbText') fbSet({ text: x.value }); else if (x.id === 'fbName') fbSet({ name: x.value }); });
 document.addEventListener('change', e => { const x = e.target;
   if (x.id === 'fbDev') { fbSet({ dev: x.checked }); return; }
+  if (x.id === 'pSel') { UI.sel = x.value; render(); return; }
   if (x.dataset?.note && S.active) { const A = clone(S.active); A.notes = { ...(A.notes || {}), [x.dataset.note]: x.value.slice(0, 500) }; setMeta('active', A); return; }
   if (x.dataset?.row && S.active) { if (x.dataset.kind !== 'log') return; const { id } = curOf(S.active), A = clone(S.active), z = A.sets?.[id]?.[+x.dataset.di];
     if (z) { z[x.dataset.f] = x.dataset.f === 'r' ? Math.max(0, Math.round(parseFloat(x.value) || 0)) : Math.max(0, Math.round(pW(x.value) * 100) / 100); setMeta('active', A); toast((z.d ? 'Drop set' : 'Set') + ' updated'); } return; }
