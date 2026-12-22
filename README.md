@@ -11,6 +11,7 @@ The live app runs as a Claude artifact. It keeps your exercises, program days an
 - **Bodyweight exercises read BW.** New exercises named like a bodyweight move (pull-ups, chin-ups, dips, push-ups, leg raises and similar) get Bodyweight picked automatically, and their weight box shows BW instead of a barbell weight. Type +25 for added weight.
 - **Progress = the last 5 days.** The Progress tab opens on total load (weight × reps, drop sets included) and volume (sets and reps) for the last 5 days, compared with the 5 days before, with a bar per day, each workout, which exercises carried the load, and a 60-day trend in 5-day blocks. A dropdown below picks any exercise for its own chart.
 - **This week, day by day.** Progress and Train show the current week Monday to Sunday with each weekday and date: days you trained in that workout's colour (tap to open it), today outlined, and the rotation's planned days ahead dashed. A bar tracks your weekly goal, which is set in Settings. This replaces the 16-week grid.
+- **New look.** Frosted-glass surfaces over a softly lit dark background, the iPhone's own system typeface in light and regular weights instead of a bold condensed face, hairline borders, and a floating glass tab bar. No web fonts, so it also opens faster.
 - **Beta tab** for testers to send bug reports and suggestions, plus a first-run walkthrough.
 
 ## What's in this repository
