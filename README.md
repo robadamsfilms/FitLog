@@ -10,6 +10,7 @@ The live app runs as a Claude artifact. It keeps your exercises, program days an
 - **"Time to move up?" nudge.** When an exercise comes up and last time at least one working set reached 10 reps (change the number in Settings, 0 turns it off) at the weight you're about to start with, the app offers +5 or +10 lb (+2.5 or +5 kg). Pick one and set 1 starts there, with the sets after it following. It asks once per exercise per workout, and you can turn it off for a single exercise.
 - **Bodyweight exercises read BW.** New exercises named like a bodyweight move (pull-ups, chin-ups, dips, push-ups, leg raises and similar) get Bodyweight picked automatically, and their weight box shows BW instead of a barbell weight. Type +25 for added weight.
 - **Progress = the last 5 days.** The Progress tab opens on total load (weight × reps, drop sets included) and volume (sets and reps) for the last 5 days, compared with the 5 days before, with a bar per day, each workout, which exercises carried the load, and a 60-day trend in 5-day blocks. A dropdown below picks any exercise for its own chart.
+- **This week, day by day.** Progress and Train show the current week Monday to Sunday with each weekday and date: days you trained in that workout's colour (tap to open it), today outlined, and the rotation's planned days ahead dashed. A bar tracks your weekly goal, which is set in Settings. This replaces the 16-week grid.
 - **Beta tab** for testers to send bug reports and suggestions, plus a first-run walkthrough.
 
 ## What's in this repository

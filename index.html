@@ -214,6 +214,14 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .vbars i{display:block;border-radius:6px 6px 3px 3px;background:var(--s3);min-height:3px}
 .vbars .now i{background:var(--acc)}
 .axis{display:flex;justify-content:space-between;font-size:13px;color:var(--faint);margin-top:6px}
+.wk7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px}
+.wc{display:grid;justify-items:center;align-content:start;gap:5px;min-height:var(--t);padding:0;color:inherit;min-width:0}
+.wd{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--faint)}.wc.is-today .wd{color:var(--ink)}
+.wt{width:100%;max-width:48px;aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font-family:var(--num);font-weight:600;font-size:21px;background:var(--s2);border:2px solid transparent;color:var(--dim)}
+.wt.done{color:#0E0F11}.wt.plan{background:transparent;border-style:dashed}.wt.rest{background:transparent;color:var(--faint)}
+.wc.is-today .wt{outline:2px solid var(--ink);outline-offset:2px}
+.wn2{font-size:12px;font-weight:600;color:var(--faint);min-height:16px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbar{height:8px;border-radius:4px;background:var(--s2);margin-top:16px;overflow:hidden}.gbar i{display:block;height:100%;background:var(--acc);border-radius:4px}
 .heat{display:grid;grid-template-rows:repeat(7,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:12px}
 .heat i{aspect-ratio:1;border-radius:4px;background:var(--s2)}
 .heat i.on{background:var(--acc)}.heat i.fut{background:none}
@@ -493,8 +501,6 @@ function trainIdle() {
       <p class="note" style="margin-top:6px">${esc(t.note)}</p><p class="lbl" style="margin-top:8px">${t.days.map(d => esc(d[0]) + ': ' + d[1].length + ' lifts').join(' · ')}</p></article>`).join('')}
       <button class="btn line big" data-act="tab" data-id="program">Start from scratch</button></div></section>`;
   const nd = nextDay(), ls = nd.lifts.map(L).filter(Boolean), last = sessions().find(s => s.day === nd.id), onN = onIds(nd).length;
-  const wk = monday(Date.now()), trained = new Set(sessions().filter(s => s.start >= wk).map(s => dayDiff(s.start, wk)));
-  const lbls = Array.from({ length: 7 }, (_, i) => fdate(wk + i * 864e5 + 3600e3 * 12, { weekday: 'narrow' })), today = dayDiff(Date.now(), wk);
   const chips = `<div class="chips" role="group" aria-label="Choose a day">${ds.map(d => `<button class="chip ${d.id === nd.id ? 'on' : ''}" data-act="pickDay" data-id="${d.id}">${esc(d.name)}</button>`).join('')}</div>`;
   const after = ds[(ds.findIndex(d => d.id === nd.id) + 1) % ds.length];
   return (nd.rest ? `<section class="hero"><p class="lbl">Up next</p><h1>${esc(nd.name)}</h1>${chips}
@@ -509,8 +515,7 @@ function trainIdle() {
     <button class="btn line" style="margin:0 0 16px" data-act="addToDay" data-id="${nd.id}"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px">${I.plus}</svg>Add exercise to ${esc(nd.name)}</button>
     <button class="btn pri big" data-act="start" data-id="${nd.id}" ${onN ? '' : 'disabled'}>Start ${esc(nd.name)}</button>
   </section>`) + `
-  <section class="sec card"><div class="row hd"><h2 style="font-size:24px">This week</h2><span class="sp"></span><span class="num" style="font-size:24px">${trained.size} <span class="lbl">of ${S.settings.goal} sessions</span></span></div>
-    <div class="week">${lbls.map((x, i) => `<span class="${trained.has(i) ? 'on' : ''} ${i === today ? 'today' : ''}"><b></b>${esc(x)}</span>`).join('')}</div></section>`;
+  ${weekCard()}`;
 }
 
 function curOf(A) {
@@ -621,6 +626,30 @@ function hist() {
 // Bodyweight lifts (no added weight logged) are judged by reps, not by an estimated 1RM of zero.
 const bestOf = H => H.pts.reduce((a, p) => (H.bw ? p.reps > a.reps : p.e1 > a.e1) ? p : a, H.pts[0]);
 const setLbl = (id, w) => +w > 0 ? (S.lifts[id] && BW(S.lifts[id]) ? 'BW+' : '') + fmt(w) : 'BW';
+// This week, Monday to Sunday: each day with its weekday and date, what was trained (in that workout's colour, tap to open it)
+// and, for today and the days ahead, what the rotation has planned.
+function weekCard() {
+  const wk = monday(Date.now()), t0 = d0(Date.now()), goal = Math.max(1, +S.settings.goal || 3), ss = sessions(), sched = schedule(addDays(wk, 6));
+  const cells = Array.from({ length: 7 }, (_, i) => {
+    const t = addDays(wk, i), it = ss.filter(s => dayDiff(s.start, t) === 0), today = t === t0;
+    if (it.length) { const s = it[it.length - 1], d = S.days[s.day] || { name: s.name }; return { t, kind: 'done', col: dayCol(d), lbl: dayShort(d) + (it.length > 1 ? ' ×' + it.length : ''), id: s.id, today }; }
+    const p = t >= t0 ? sched[ymd(t)] : null, pd = p && S.days[p.id];
+    return pd ? { t, kind: pd.rest ? 'rest' : 'plan', col: pd.rest ? '' : dayCol(pd), lbl: pd.rest ? 'Rest' : dayShort(pd), today } : { t, kind: 'none', lbl: '', today };
+  });
+  const done = cells.filter(c => c.kind === 'done').length;
+  const last = new Set(ss.filter(s => s.start >= addDays(wk, -7) && s.start < wk).map(s => dayDiff(s.start, wk))).size;
+  const long = t => fdate(t, { weekday: 'long', month: 'long', day: 'numeric' });
+  return `<section class="sec card"><div class="row hd"><h2 style="font-size:24px">This week</h2><span class="sp"></span><span class="num" style="font-size:24px">${done} <span class="lbl">of ${goal} days</span></span></div>
+    <p class="lbl">${fdate(wk)} – ${fdate(addDays(wk, 6))}</p>
+    <div class="wk7">${cells.map(c => {
+      const st = c.kind === 'done' ? `style="background:${c.col};border-color:${c.col}"` : c.kind === 'plan' ? `style="border-color:${c.col}"` : '';
+      const inner = `<span class="wd">${esc(fdate(c.t, { weekday: 'short' }).toUpperCase())}</span><span class="wt ${c.kind}" ${st}>${new Date(c.t).getDate()}</span><span class="wn2" ${c.col ? `style="color:${c.col}"` : ''}>${esc(c.lbl)}</span>`;
+      const say = `${long(c.t)}${c.today ? ', today' : ''}: ${c.kind === 'done' ? 'trained ' + c.lbl : c.kind === 'plan' ? c.lbl + ' planned' : c.kind === 'rest' ? 'rest day' : 'no workout'}`;
+      return c.kind === 'done' ? `<button class="wc${c.today ? ' is-today' : ''}" data-act="sess" data-id="${c.id}" aria-label="${esc(say)}, open workout">${inner}</button>` : `<div class="wc${c.today ? ' is-today' : ''}" role="img" aria-label="${esc(say)}">${inner}</div>`;
+    }).join('')}</div>
+    <div class="gbar" role="progressbar" aria-label="Weekly goal" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(done, goal)}"><i style="width:${Math.min(100, done / goal * 100)}%"></i></div>
+    <p class="lbl" style="margin-top:8px">${done >= goal ? 'Weekly goal reached' : plural(goal - done, 'more day') + ' to reach your goal of ' + goal} · last week ${plural(last, 'day')}</p></section>`;
+}
 // Overall load and volume over a block of days. Load = weight × reps for every set, drop sets included (bodyweight reps add
 // no load unless weight was added). Volume = working sets and reps.
 const WIN = 5;
@@ -687,17 +716,12 @@ VIEW.progress = () => {
       <svg class="chart" data-pts='${JSON.stringify(pts)}' data-unit="${un}" role="img" aria-label="${esc(name)} over ${P.length} sessions"></svg>
       <p class="lbl">${plural(P.length, 'session')}. ${bw ? 'Bodyweight only so far, so this charts your best set’s reps. Log added weight (like +25) and it switches to strength.' : 'Estimated 1RM uses the Epley formula: weight × (1 + reps ÷ 30).'}</p></section>`;
   }
-  // consistency, 16 weeks
-  const w0 = monday(Date.now()), startH = w0 - 15 * 7 * 864e5, on = new Set(ss.map(s => dayDiff(s.start, startH))), td = dayDiff(Date.now(), startH);
-  const cells = Array.from({ length: 112 }, (_, i) => `<i class="${i > td ? 'fut' : on.has(i) ? 'on' : ''}"></i>`).join('');
-  const n16 = ss.filter(s => s.start >= startH).length;
   // calories
   const kc = ss.filter(s => +s.kcal > 0).slice(0, 12).reverse(), kmax = Math.max(1, ...kc.map(s => +s.kcal));
   // PRs
   const prs = ids.map(i => ({ id: i, name: h[i].name, bw: h[i].bw, b: bestOf(h[i]) })).sort((a, b) => (a.bw - b.bw) || (b.b.e1 - a.b.e1));
   return overview() + top + `
-    <section class="sec card"><div class="row hd"><h2 style="font-size:24px">Consistency</h2><span class="sp"></span><span class="lbl">${plural(n16, 'session')} in 16 weeks</span></div>
-      <div class="heat" role="img" aria-label="Training days, last 16 weeks">${cells}</div><div class="axis"><span>${fdate(startH)}</span><span>Today</span></div></section>
+    ${weekCard()}
     <section class="sec card"><div class="row hd"><h2 style="font-size:24px">Calories</h2><span class="sp"></span>${kc.length ? `<span class="lbl">avg ${Math.round(kc.reduce((a, s) => a + +s.kcal, 0) / kc.length)} kcal</span>` : ''}</div>
       ${kc.length ? `<div class="vbars" role="img" aria-label="Calories per session">${kc.map(s => `<div title="${fdate(s.start)}: ${+s.kcal} kcal"><i style="height:${s.kcal / kmax * 100}%;background:var(--acc)"></i></div>`).join('')}</div><div class="axis"><span>${fdate(kc[0].start)}</span><span>${fdate(kc[kc.length - 1].start)}</span></div>`
         : `<p class="note" style="margin-top:8px">Add the active calories from your Apple Watch workout summary when you finish a session, and they chart here. A web app can’t read Apple Health directly.</p>`}</section>
@@ -823,7 +847,7 @@ VIEW.settings = () => {
     <div class="row"><span style="font-weight:600">Units</span><span class="sp"></span><div class="seg" role="group" aria-label="Units">${['lb', 'kg'].map(u => `<button class="${u === U() ? 'on' : ''}" data-act="unit" data-id="${u}">${u}</button>`).join('')}</div></div>
     <div class="grid2"><label class="f"><span class="lbl">Bar weight (${U()})</span><input id="setBar" type="number" inputmode="decimal" step="any" min="0" value="${esc(st.bar)}" data-set="bar"></label>
       <label class="f"><span class="lbl">Default rest (seconds)</span><input id="setRest" type="number" inputmode="numeric" min="0" step="5" value="${esc(st.rest)}" data-set="rest"></label>
-      <label class="f"><span class="lbl">Weekly goal (sessions)</span><input id="setGoal" type="number" inputmode="numeric" min="1" max="14" value="${esc(st.goal)}" data-set="goal"></label>
+      <label class="f"><span class="lbl">Weekly goal (training days)</span><input id="setGoal" type="number" inputmode="numeric" min="1" max="14" value="${esc(st.goal)}" data-set="goal"></label>
       <label class="f"><span class="lbl">Drop set weight cut (%)</span><input id="setDrop" type="number" inputmode="numeric" min="5" max="60" value="${esc(st.dropPct ?? 20)}" data-set="dropPct"></label>
       <label class="f"><span class="lbl">Suggest more weight at (reps, 0 = off)</span><input id="setUp" type="number" inputmode="numeric" min="0" max="50" value="${esc(st.upReps ?? 10)}" data-set="upReps"></label></div>
     <label class="f"><span class="lbl">Rest timer presets (up to 8, like 0:45, 1:30, 2:00)</span><input id="setPresets" type="text" inputmode="text" autocomplete="off" value="${esc(presets().map(x => clock(x * 1000)).join(', '))}" data-set="presets"></label>
