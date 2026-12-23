@@ -333,6 +333,8 @@ main{padding-bottom:28px}
 nav{position:relative;z-index:15;padding:6px max(8px,calc(env(safe-area-inset-right,0px) / var(--z))) calc(4px + calc(env(safe-area-inset-bottom,0px) / var(--z))) max(8px,calc(env(safe-area-inset-left,0px) / var(--z)));
   background:rgba(12,15,21,.9);border-top:1px solid var(--hair);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%)}
 nav:has(.tour-hi){z-index:41}
+.f>.lbl:first-child,.fl{padding-left:13px}
+.sh{padding:0 5px 0 11px}.sh span:first-child{text-align:center}
 nav button{font-size:11px;font-weight:400;letter-spacing:.01em;padding:7px 0 5px;border-radius:20px;color:rgba(228,234,245,.56);gap:3px}
 nav button[aria-current]{color:var(--ink);background:rgba(255,255,255,.07)}nav button[aria-current] svg{color:var(--ink)}
 svg.i{stroke-width:1.5}
@@ -691,7 +693,7 @@ function trainLive() {
   const curLen = resting ? Math.round((A.restUntil - A.restStart) / 1000) : 0, keep = l && UI.preset && UI.preset.lift === l.id && UI.preset.sec !== +l.rest ? UI.preset.sec : 0;
   const rest = resting ? `<section class="rest" aria-label="Rest timer"><svg class="ring" viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle class="arc" data-tick="arc" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="0"/></svg>
     <div><p class="lbl">Rest</p><p class="num t" data-tick="rest">${clock(A.restUntil - now)}</p><div class="row" style="margin-top:6px"><button class="btn sm" data-act="rest" data-id="-15">−15 s</button><button class="btn sm" data-act="rest" data-id="15">+15 s</button><button class="btn sm line" data-act="rest" data-id="0">Skip</button></div></div>
-    <div class="pw"><p class="lbl">Restart at</p>${pre(curLen)}${keep ? `<button class="btn sm line" style="margin-top:8px;white-space:normal;text-align:left;height:auto;padding:8px 12px" data-act="restKeep" data-id="${keep}">Always rest ${clock(keep * 1000)} on this exercise</button>` : ''}</div></section>`
+    <div class="pw"><p class="lbl fl">Restart at</p>${pre(curLen)}${keep ? `<button class="btn sm line" style="margin-top:8px;white-space:normal;text-align:left;height:auto;padding:8px 12px" data-act="restKeep" data-id="${keep}">Always rest ${clock(keep * 1000)} on this exercise</button>` : ''}</div></section>`
     : l ? `<section class="rest idle" aria-label="Rest timer"><div class="pw"><div class="row hd"><p style="font-weight:500">Rest timer</p><span class="sp"></span><span class="lbl">${S.settings.autoRest && +l.rest > 0 ? clock(l.rest * 1000) + ' after each set of this exercise' : 'Starts when you tap a time'}</span></div>${pre(-1)}</div></section>` : '';
   if (!l) return top + `<div class="empty"><h2>No lifts in this workout</h2><p>Add one to start logging.</p><button class="btn pri" style="margin-top:14px" data-act="addToLive">Add exercise</button></div>`;
   const done = A.sets?.[id] || [], work = workOf(done), k = work.length, prev = lastFor(id), pwk = workOf(prev?.sets), complete = k >= l.sets;
@@ -731,9 +733,9 @@ function trainLive() {
     ${l.equip === 'Barbell' ? (() => { const w = pW((rows[nextIdx] || rows[rows.length - 1] || {}).w); return `<div id="plt">${w ? plates(w) : ''}</div>`; })() : ''}
     ${table}
     
-    <label class="f" style="margin-top:14px"><span class="lbl">Notes for ${esc(l.name)}</span><textarea id="liftNote" data-note="${id}" maxlength="500" rows="2" placeholder="Seat height, grip, how it felt">${esc(A.notes?.[id] ?? prev?.note ?? '')}</textarea></label>
-    ${A.notes?.[id] == null && prev?.note ? `<p class="lbl" style="margin-top:6px">From ${esc(ago(prev.start))}</p>` : ''}${l.notes ? `<p class="lbl" style="margin-top:6px">Setup: ${esc(l.notes)}</p>` : ''}
-    <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm line" data-act="addRow">Add set</button><button class="btn sm" data-act="addDrop">↳ Drop set</button><span class="sp"></span>
+    <label class="f" style="margin-top:14px"><span class="lbl">Notes</span><textarea id="liftNote" data-note="${id}" aria-label="Notes for ${esc(l.name)}" maxlength="500" rows="2" placeholder="Seat height, grip, how it felt">${esc(A.notes?.[id] ?? prev?.note ?? '')}</textarea></label>
+    ${A.notes?.[id] == null && prev?.note ? `<p class="lbl fl" style="margin-top:6px">From ${esc(ago(prev.start))}</p>` : ''}${l.notes ? `<p class="lbl" style="margin-top:6px">Setup: ${esc(l.notes)}</p>` : ''}
+    <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm line" data-act="addRow">Add set</button><span class="sp"></span>
       ${nx ? `<button class="btn ${complete ? 'pri' : 'line'}" data-act="curLift" data-id="${nx}">Next: ${esc(L(nx).name)}</button>` : allDone ? '<button class="btn pri" data-act="finish">Finish workout</button>' : ''}</div>
     <p class="lbl" style="margin-top:12px">${prev ? 'Last time was ' + ago(prev.start) : 'First time logging this lift'}${best ? ' · Best est. 1RM ' + fmt(Math.round(best)) + ' ' + U() : ''}</p>
   </section>
