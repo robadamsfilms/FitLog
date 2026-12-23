@@ -327,9 +327,11 @@ header{padding-bottom:6px}
 .brand{font-family:var(--sans);font-weight:500;font-size:17px;letter-spacing:.01em}
 .mark{width:22px;height:22px}
 #sync{font-size:12px}#sync i{width:6px;height:6px}
-main{padding-bottom:calc(112px + calc(env(safe-area-inset-bottom,0px) / var(--z)))}
-nav{position:fixed;z-index:15;left:max(12px,calc(env(safe-area-inset-left,0px) / var(--z)));right:max(12px,calc(env(safe-area-inset-right,0px) / var(--z)));bottom:calc(10px + calc(env(safe-area-inset-bottom,0px) / var(--z)));max-width:640px;margin:0 auto;padding:4px;
-  border-radius:26px;background:rgba(22,26,36,.58);border:1px solid var(--hair);box-shadow:var(--lift);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%)}
+html,body{overscroll-behavior:none}
+#app{position:fixed;inset:0;margin:0 auto}
+main{padding-bottom:28px}
+nav{position:relative;z-index:15;padding:6px max(8px,calc(env(safe-area-inset-right,0px) / var(--z))) calc(4px + calc(env(safe-area-inset-bottom,0px) / var(--z))) max(8px,calc(env(safe-area-inset-left,0px) / var(--z)));
+  background:rgba(12,15,21,.9);border-top:1px solid var(--hair);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%)}
 nav:has(.tour-hi){z-index:41}
 nav button{font-size:11px;font-weight:400;letter-spacing:.01em;padding:7px 0 5px;border-radius:20px;color:rgba(228,234,245,.56);gap:3px}
 nav button[aria-current]{color:var(--ink);background:rgba(255,255,255,.07)}nav button[aria-current] svg{color:var(--ink)}
@@ -625,7 +627,7 @@ VIEW.train = () => S.active ? trainLive() : trainIdle();
 function trainIdle() {
   const ds = days();
   if (!ds.length) return `<section class="hero"><p class="lbl">Get started</p><h1>Build your program</h1>
-    <p class="note">Pick a starting split and edit every lift, set, rep range and weight afterwards, or start from scratch in Program.</p>
+    
     <div class="tpl">${TPL.map(t => `<article class="card"><div class="row"><h3>${esc(t.name)}</h3><span class="sp"></span><button class="btn pri sm" data-act="tpl" data-id="${t.id}">Use</button></div>
       <p class="note" style="margin-top:6px">${esc(t.note)}</p><p class="lbl" style="margin-top:8px">${t.days.map(d => esc(d[0]) + ': ' + d[1].length + ' lifts').join(' · ')}</p></article>`).join('')}
       <button class="btn line big" data-act="tab" data-id="program">Start from scratch</button></div></section>`;
@@ -639,7 +641,7 @@ function trainIdle() {
     <p class="lbl">${todayPlan()?.id === nd.id ? 'Planned for today' : last ? 'Last done ' + ago(last.start) : 'Up next'}</p>
     <h1>${esc(nd.name)}</h1>
     ${chips}
-    ${ls.length ? `<p class="lbl" style="margin-top:14px">${onN} of ${ls.length} exercises on for this day · switch any off</p><ol class="plan" style="margin-top:6px">${ls.map(l => { const on = !(nd.off || []).includes(l.id); return `<li class="${on ? '' : 'off'}">${sw(nd.id, l, on)}<span style="font-weight:500">${esc(l.name)}</span></li>`; }).join('')}</ol>`
+    ${ls.length ? `<p class="lbl" style="margin-top:14px">${onN} of ${ls.length} exercises on</p><ol class="plan" style="margin-top:6px">${ls.map(l => { const on = !(nd.off || []).includes(l.id); return `<li class="${on ? '' : 'off'}">${sw(nd.id, l, on)}<span style="font-weight:500">${esc(l.name)}</span></li>`; }).join('')}</ol>`
       : `<p class="note" style="margin:16px 0">No exercises in this day yet.</p>`}
     <button class="btn line" style="margin:0 0 16px" data-act="addToDay" data-id="${nd.id}"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px">${I.plus}</svg>Add exercise to ${esc(nd.name)}</button>
     <button class="btn pri big" data-act="start" data-id="${nd.id}" ${onN ? '' : 'disabled'}>Start ${esc(nd.name)}</button>
@@ -729,7 +731,7 @@ function trainLive() {
     <p class="lbl" style="margin-top:6px">${esc(l.equip || '')} · ${complete ? 'All ' + l.sets + ' sets done' + (k < slots(l) ? ' · optional set below' : '') : 'Set ' + (k + 1) + ' of ' + l.sets} · target ${reps(l)} reps${esc(nextW(l))}</p>
     ${l.equip === 'Barbell' ? (() => { const w = pW((rows[nextIdx] || rows[rows.length - 1] || {}).w); return `<div id="plt">${w ? plates(w) : ''}</div>`; })() : ''}
     ${table}
-    <p class="lbl" style="margin-top:8px">Weights start filled in. Change set 1 and the sets after it follow. Type the reps for each set, then tap its check. Tap a check again to remove that set. Tap a set’s number to add a drop set right under it; logging a drop leaves the rest timer running.</p>
+    
     <label class="f" style="margin-top:14px"><span class="lbl">Notes for ${esc(l.name)}</span><textarea id="liftNote" data-note="${id}" maxlength="500" rows="2" placeholder="Seat height, grip, how it felt">${esc(A.notes?.[id] ?? prev?.note ?? '')}</textarea></label>
     ${A.notes?.[id] == null && prev?.note ? `<p class="lbl" style="margin-top:6px">Carried over from ${esc(ago(prev.start))}. Edit it or leave it, and it moves on to your next workout.</p>` : ''}${l.notes ? `<p class="lbl" style="margin-top:6px">Setup: ${esc(l.notes)}</p>` : ''}
     <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm line" data-act="addRow">Add set</button><button class="btn sm" data-act="addDrop">↳ Drop set</button><span class="sp"></span>
@@ -817,7 +819,7 @@ function overview() {
         <div><p class="lbl">Volume</p><p class="num">${T.sets} sets</p><p class="lbl">${T.reps.toLocaleString()} reps${T.drops ? ' · ' + plural(T.drops, 'drop set') : ''}</p></div>
         <div><p class="lbl">Workouts</p><p class="num">${T.n}</p><p class="lbl">${T.n ? mins(T.ms) : 'none yet'}</p></div></div>
       <div class="dbars" role="img" aria-label="Load per day, last ${WIN} days">${bars}</div>
-      ${T.n ? '' : `<p class="note" style="margin-top:10px">No workouts in the last ${WIN} days. Finish one and it shows up here.</p>`}
+      ${T.n ? '' : `<p class="note" style="margin-top:10px">No workouts in the last ${WIN} days.</p>`}
     </section>
     ${T.n ? `<section class="sec"><h2>Workouts</h2><ul class="wl">${T.list.map(x => { const d = S.days[x.s.day] || { name: x.s.name }; return `<li><button data-act="sess" data-id="${x.s.id}"><i class="dot" style="background:${dayCol(d)}"></i><span class="wn"><b>${esc(x.s.name || d.name)}</b><span class="lbl">${fdate(x.s.start, { weekday: 'short', month: 'short', day: 'numeric' })} · ${mins(x.ms)}</span></span><span class="wv"><b class="num">${kfmt(x.load)} ${u}</b><span class="lbl">${x.sets} sets · ${x.reps} reps</span></span></button></li>`; }).join('')}</ul></section>
     <section class="sec card"><div class="row hd"><h2 style="font-size:24px">Where the load went</h2></div>
@@ -828,7 +830,7 @@ function overview() {
 }
 VIEW.progress = () => {
   const ss = sessions();
-  if (!ss.length) return `<div class="empty"><h2>No sessions yet</h2><p>Finish a workout and your charts start here: total load and volume for the last 5 days, each exercise’s progress, consistency and calories.</p><button class="btn pri" style="margin-top:16px" data-act="tab" data-id="train">Go train</button></div>`;
+  if (!ss.length) return `<div class="empty"><h2>No sessions yet</h2><p>Finish a workout to see your progress.</p><button class="btn pri" style="margin-top:16px" data-act="tab" data-id="train">Go train</button></div>`;
   const h = hist(), ids = Object.keys(h).sort((a, b) => (h[a].bw - h[b].bw) || (h[b].pts.length - h[a].pts.length)), sel = h[UI.sel] ? UI.sel : ids[0];
   let top = '';
   if (sel) {
@@ -843,7 +845,7 @@ VIEW.progress = () => {
         <div><p class="lbl">Best set</p><p class="num">${setLbl(sel, bestP.bs.w)} × ${bestP.bs.r}</p></div></div>
       ${bw ? '' : `<div class="seg" role="group" aria-label="Metric" style="margin-top:14px">${[['e1', 'Est. 1RM'], ['top', 'Top set'], ['vol', 'Volume']].map(([k, n]) => `<button class="${k === key ? 'on' : ''}" data-act="metric" data-id="${k}">${n}</button>`).join('')}</div>`}
       <svg class="chart" data-pts='${JSON.stringify(pts)}' data-unit="${un}" role="img" aria-label="${esc(name)} over ${P.length} sessions"></svg>
-      <p class="lbl">${plural(P.length, 'session')}. ${bw ? 'Bodyweight only so far, so this charts your best set’s reps. Log added weight (like +25) and it switches to strength.' : 'Estimated 1RM uses the Epley formula: weight × (1 + reps ÷ 30).'}</p></section>`;
+      <p class="lbl">${plural(P.length, 'session')}${bw ? ' · bodyweight' : ''}</p></section>`;
   }
   // calories
   const kc = ss.filter(s => +s.kcal > 0).slice(0, 12).reverse(), kmax = Math.max(1, ...kc.map(s => +s.kcal));
@@ -853,7 +855,7 @@ VIEW.progress = () => {
     ${weekCard()}
     <section class="sec card"><div class="row hd"><h2 style="font-size:24px">Calories</h2><span class="sp"></span>${kc.length ? `<span class="lbl">avg ${Math.round(kc.reduce((a, s) => a + +s.kcal, 0) / kc.length)} kcal</span>` : ''}</div>
       ${kc.length ? `<div class="vbars" role="img" aria-label="Calories per session">${kc.map(s => `<div title="${fdate(s.start)}: ${+s.kcal} kcal"><i style="height:${s.kcal / kmax * 100}%;background:var(--acc)"></i></div>`).join('')}</div><div class="axis"><span>${fdate(kc[0].start)}</span><span>${fdate(kc[kc.length - 1].start)}</span></div>`
-        : `<p class="note" style="margin-top:8px">Add the active calories from your Apple Watch workout summary when you finish a session, and they chart here. A web app can’t read Apple Health directly.</p>`}</section>
+        : `<p class="note" style="margin-top:8px">No calories logged yet.</p>`}</section>
     <section class="sec"><h2>Personal bests</h2><ul class="prs">${prs.map(p => `<li><span style="font-weight:500">${esc(p.name)}</span><span class="num">${setLbl(p.id, p.b.bs.w)} × ${p.b.bs.r}</span><span class="num muted">${p.bw ? '<span class="lbl">bodyweight</span>' : fmt(Math.round(p.b.e1)) + ' <span class="lbl">1RM</span>'}</span></li>`).join('')}</ul></section>`;
 };
 function drawLine(svg) {
@@ -882,7 +884,7 @@ ro.observe(main);
 // ----- Program (the editor for every field) -----
 VIEW.program = () => {
   const ds = days(), ls = lifts();
-  return `<section><h1 style="font-size:44px;margin:6px 0 4px">Program</h1><p class="note">Your training days in order. After each session, the next day comes up on Train.</p></section>
+  return `<section><h1 style="font-size:44px;margin:6px 0 4px">Program</h1></section>
   ${ds.map((d, i) => `<article class="card day sec" style="margin-top:14px">
     <div class="row"><div style="flex:1 1 0"><h3><i class="dd" style="background:${dayCol(d)}"></i>${esc(d.name)}</h3><p class="lbl">${d.rest ? 'Rest day' : onIds(d).length + ' of ' + d.lifts.filter(x => S.lifts[x]).length + ' exercises on'}</p></div><div class="tools">${ic('up', 'Move ' + d.name + ' up', 'dayMove', `data-id="${d.id}" data-dir="-1"`, 'sm')}${ic('down', 'Move ' + d.name + ' down', 'dayMove', `data-id="${d.id}" data-dir="1"`, 'sm')}${ic('edit', 'Rename or delete ' + d.name, 'dayEdit', `data-id="${d.id}"`, 'sm')}</div></div>
     <ul class="dl">${d.lifts.map((lid, j) => { const l = L(lid); if (!l) return ''; const on = !(d.off || []).includes(lid); return `<li class="${on ? '' : 'off'}">${sw(d.id, l, on)}<button style="text-align:left;min-height:var(--t)" data-act="liftEdit" data-id="${lid}"><span class="nm">${esc(l.name)}</span><br><span class="lbl">${setsTxt(l)} reps${esc(nextW(l))} · rest ${clock(l.rest * 1000)}</span></button>
@@ -941,9 +943,9 @@ VIEW.history = () => {
       ${isNow ? '' : '<button class="btn sm line" data-act="month" data-id="0">Today</button>'}${ic('up', 'Previous month', 'month', 'data-id="-1"', 'sm cl')}${ic('down', 'Next month', 'month', 'data-id="1"', 'sm cr')}</div>
     <div class="cal wk" aria-hidden="true">${wk.map(x => `<span>${esc(x)}</span>`).join('')}</div>
     <div class="cal">${grid}</div>
-    <p class="lbl" style="margin-top:10px">Filled: done · outlined: planned · coloured text: next in your rotation. Tap a day to plan it, start it or log a past workout.</p>
+    
     <section class="sec"><div class="row hd"><h2>${inMonth.length ? plural(inMonth.length, 'session') : 'No sessions this month'}</h2><span class="sp"></span>${inMonth.length ? `<span class="lbl">${mins(minsT)} · ${kfmt(vol)} ${U()}${kc ? ' · ' + kc.toLocaleString() + ' kcal' : ''}</span>` : ''}</div>
-    ${rows ? `<ul class="hs">${rows}</ul>` : `<p class="note">Finished workouts land here with their sets, time, volume and calories.</p>`}</section>`;
+    ${rows ? `<ul class="hs">${rows}</ul>` : `<p class="note">No workouts yet.</p>`}</section>`;
 };
 function calSheet(k) {
   const t = fromYmd(k), today = ymd(Date.now()), ds = days(), done = sessions().filter(s => ymd(s.start) === k), p = S.plan[k], sc = schedule(addDays(t, 1))[k];
@@ -957,7 +959,7 @@ function calSheet(k) {
       ${p ? '<button class="btn line" id="cClear">Follow the rotation</button>' : ''}
       ${isToday && !S.active ? '<button class="btn pri" id="cGo">Start now</button>' : ''}
       ${past && !S.active ? '<button class="btn pri" id="cLog">Log it for this date</button>' : ''}
-    </div>${S.active ? '<p class="lbl">Finish the workout in progress to start another.</p>' : ''}${past ? '<p class="lbl">Logging a past day starts the workout now and saves it under this date; set the minutes when you finish.</p>' : ''}</div>` : '<p class="note">Add days in Program first.</p>'}
+    </div>${S.active ? '<p class="lbl">Finish the workout in progress to start another.</p>' : ''}${past ? '' : ''}</div>` : '<p class="note">Add days in Program first.</p>'}
     <div class="row" style="margin-top:16px"><button class="btn line" data-act="close">Close</button></div>`);
   const q = x => panel.querySelector(x);
   q('#cPlan')?.addEventListener('click', () => { const id = val('cD'); if (!S.days[id]) return; put('plan', k, { day: id }); closeSheet(); toast((S.days[id].name) + ' planned for ' + fdate(t, { weekday: 'short', month: 'short', day: 'numeric' })); });
@@ -979,19 +981,17 @@ VIEW.settings = () => {
       <label class="f"><span class="lbl">Weekly goal (training days)</span><input id="setGoal" type="number" inputmode="numeric" min="1" max="14" value="${esc(st.goal)}" data-set="goal"></label>
       <label class="f"><span class="lbl">Drop set weight cut (%)</span><input id="setDrop" type="number" inputmode="numeric" min="5" max="60" value="${esc(st.dropPct ?? 20)}" data-set="dropPct"></label>
       <label class="f"><span class="lbl">Suggest more weight at (reps, 0 = off)</span><input id="setUp" type="number" inputmode="numeric" min="0" max="50" value="${esc(st.upReps ?? 10)}" data-set="upReps"></label></div>
-    <label class="f"><span class="lbl">Rest timer presets (up to 8, like 0:45, 1:30, 2:00)</span><input id="setPresets" type="text" inputmode="text" autocomplete="off" value="${esc(presets().map(x => clock(x * 1000)).join(', '))}" data-set="presets"></label>
+    <label class="f"><span class="lbl">Rest timer presets</span><input id="setPresets" type="text" inputmode="text" autocomplete="off" value="${esc(presets().map(x => clock(x * 1000)).join(', '))}" data-set="presets"></label>
     <label class="tog"><input id="setAuto" type="checkbox" ${st.autoRest ? 'checked' : ''} data-set="autoRest"><span>Start the rest timer after each set</span></label>
     <label class="tog"><input id="setSound" type="checkbox" ${st.sound ? 'checked' : ''} data-set="sound"><span>Beep when rest is over</span></label>
     <div><p class="lbl" style="margin-bottom:8px">Accent</p><div class="sw" role="group" aria-label="Accent colour">${Object.entries(ACC).map(([k, [c]]) => `<button class="${k === (st.accent || 'red') ? 'on' : ''}" style="background:${c}" aria-label="${k}" data-act="accent" data-id="${k}"></button>`).join('')}</div></div>
   </section>
   <section class="sec card stack"><h2 style="font-size:24px">Your data</h2>
-    <p class="note">${mode === 'db' ? 'Everything is saved in this app’s own database, so it follows you to any device where you open it in Claude. Claude can read and edit it too: ask in chat to change your program, bulk-update weights or analyze your progress.' : window.claude ? 'Right now changes are saved on this device only. Open the app in Claude while signed in to save to your database.' : 'Your program and workouts are saved on this phone only, inside this app. Removing the app from your Home Screen erases them, so tap Copy backup every few weeks and keep the text somewhere safe.'}</p>
+    ${mode === 'db' ? '' : `<p class="lbl">${window.claude ? 'Saved on this device only.' : 'Saved on this phone only. Copy a backup now and then.'}</p>`}
     <p class="lbl">${plural(lifts().length, 'exercise')} · ${plural(days().length, 'day')} · ${plural(sessions().length, 'session')}</p>
     <div class="row" style="flex-wrap:wrap"><button class="btn line" data-act="export">Copy backup</button><button class="btn line" data-act="import">Restore from backup</button></div></section>
   <section class="sec card stack"><h2 style="font-size:24px">Walkthrough</h2>
-    <p class="note">See the tips again: the tabs and Train right away, and the workout screen the next time you start a session. Your program, workouts and settings stay exactly as they are.</p>
-    <div class="row"><button class="btn pri" data-act="tourReplay">Take the tour again</button></div></section>
-  <section class="sec card stack"><h2 style="font-size:24px">Apple Health</h2><p class="note">Apple only lets native iPhone apps read Health data, so calories and heart rate can’t flow in automatically. Start the Workout app on your Apple Watch (Traditional Strength Training) alongside each session, then type its active calories when you finish.</p></section>`;
+    <div class="row"><button class="btn pri" data-act="tourReplay">Take the tour again</button></div></section>`;
 };
 
 // ---------- sheet + toast ----------
@@ -1021,10 +1021,10 @@ function liftEditor(id, addTo = '') {
     <div class="grid2">${field('lSets', 'Working sets', l.sets, 'number', 'min="1" max="20"')}${field('lOpt', 'Optional extra sets', l.opt ?? 0, 'number', 'min="0" max="10"')}</div>
     <div class="grid2">${field('lMin', 'Reps, low', l.rmin, 'number', 'min="1"')}${field('lMax', 'Reps, high', l.rmax, 'number', 'min="1"')}</div>
     <div class="grid3">${field('lW', (BW(l) ? 'Added weight (' : 'Suggested weight (') + U() + ')', BW(l) ? (+l.w > 0 ? '+' + fmt(l.w) : 'BW') : (+l.w || ''), 'text', 'inputmode="decimal" autocomplete="off" placeholder="–"')}${field('lInc', 'Step (' + U() + ')', l.inc, 'number', 'min="0"')}${field('lRest', 'Rest (sec)', l.rest, 'number', 'min="0" step="5"')}</div>
-    <p class="lbl">Optional. You type the weight for each set during the workout; this number only shows as a hint there, and it updates from your sets after each session. For bodyweight moves it’s the added weight.</p>
+    
     <label class="tog"><input type="checkbox" id="lUp" ${l.noUp ? '' : 'checked'}><span>Suggest more weight after ${upLim() || 10}+ reps</span></label>
     ${sel('lMode', 'Progression', l.mode || 'auto', [['auto', 'Automatic'], ['manual', 'Manual']])}
-    <p class="lbl">Automatic adds the step after a session where every set reaches the top of the rep range, and deloads after the misses below. Manual never changes the weight.</p>
+    
     <div class="grid2">${field('lDA', 'Misses before deload (0 = off)', l.deloadAfter ?? 3, 'number', 'min="0" max="10"')}${field('lDP', 'Deload (%)', l.deloadPct ?? 10, 'number', 'min="0" max="50"')}</div>
     ${!id && !addTo ? sel('lDay', 'Add it to a day', '', [['', 'Library only'], ...days().filter(d => !d.rest).map(d => [d.id, d.name])]) : ''}
     <label class="f"><span class="lbl">Notes (cues, seat height, grip)</span><textarea id="lNotes" maxlength="500">${esc(l.notes || '')}</textarea></label>
@@ -1095,7 +1095,7 @@ function finishSheet() {
     <div class="grid3"><div class="stat"><p class="lbl">Time</p><p class="num">${clock(now - A.start)}</p></div><div class="stat"><p class="lbl">Sets</p><p class="num">${n}</p></div><div class="stat"><p class="lbl">Volume</p><p class="num">${kfmt(vol)}</p></div></div>
     ${prs.length ? `<p style="margin-top:14px;font-weight:500">New best: ${prs.map(id => esc(L(id)?.name || '')).join(', ')}</p>` : ''}
     ${changes.length ? `<p class="lbl" style="margin-top:16px">Next time</p>${changes.map(x => `<label class="tog"><input type="checkbox" id="chg-${x.id}" checked><span>${esc(x.l.name)}: ${x.v.kind === 'set' ? 'suggested weight' : fmt(x.l.w)} → <b>${fmt(x.v.to)} ${U()}</b> ${x.v.kind === 'up' ? '(every set hit ' + x.l.rmax + ')' : x.v.kind === 'set' ? '(your heaviest set today)' : '(deload after ' + x.l.deloadAfter + ' misses)'}</span></label>`).join('')}`
-      : n ? `<p class="note" style="margin-top:14px">No weight changes this time. Hit the top of each rep range on every set to move up.</p>` : `<p class="note" style="margin-top:14px">No sets logged. Saving will just close the workout.</p>`}
+      : n ? `<p class="note" style="margin-top:14px">No weight changes this time.</p>` : `<p class="note" style="margin-top:14px">No sets logged. Saving will just close the workout.</p>`}
     <div class="stack" style="margin-top:14px"><div class="grid2">${field('fD', 'Date', A.date || ymd(A.start), 'date', 'max="' + ymd(Date.now()) + '"')}${field('fM', 'Minutes', Math.max(1, Math.round((now - A.start) / 60000)), 'number', 'min="1" max="600" inputmode="numeric"')}</div>
     ${field('fK', 'Active calories from your Apple Watch (optional)', '', 'number', 'min="0" max="5000" inputmode="numeric" placeholder="e.g. 310"')}
     <label class="f"><span class="lbl">Notes</span><textarea id="fN" maxlength="1000" placeholder="How it felt, what to change"></textarea></label></div>
@@ -1369,14 +1369,14 @@ function fbDone(r, how) {
 VIEW.beta = () => {
   const f = fbGet(), type = f.type || 'bug', sent = f.sent || [];
   const ph = { bug: 'What you tapped, what you expected, and what happened instead', idea: 'What you’d add or change, and how it would help', other: 'Anything else on your mind' }[type];
-  return `<h1 style="font-size:44px;margin:6px 0 4px">Beta</h1><p class="note">Thanks for testing Lift Log. Report a bug or suggest an idea and it goes straight to Rob.</p>
+  return `<h1 style="font-size:44px;margin:6px 0 4px">Beta</h1>
   <section class="sec card stack">
     <div class="seg" role="group" aria-label="Type of report">${Object.entries(FB_TYPES).map(([k, n]) => `<button class="${k === type ? 'on' : ''}" data-act="fbType" data-id="${k}">${n}</button>`).join('')}</div>
     <label class="f"><span class="lbl">${type === 'bug' ? 'What went wrong?' : type === 'idea' ? 'Your suggestion' : 'Your message'}</span><textarea id="fbText" maxlength="2000" rows="6" placeholder="${esc(ph)}">${esc(f.text || '')}</textarea></label>
     <label class="f"><span class="lbl">Your name, so Rob knows who sent it</span><input id="fbName" type="text" autocomplete="name" maxlength="60" value="${esc(f.name || '')}" placeholder="Optional"></label>
     <label class="tog"><input type="checkbox" id="fbDev" ${f.dev === false ? '' : 'checked'}><span>Include app and phone details (helps Rob fix bugs)</span></label>
     <div class="row" style="flex-wrap:wrap"><button class="btn pri" data-act="fbSend">Send to Rob</button><button class="btn line" data-act="fbCopy">Copy instead</button></div>
-    <p class="lbl">Send to Rob opens your Mail app with everything filled in: tap Send there. Your workouts and notes are never included.</p>
+    <p class="lbl">Opens your Mail app. Tap Send there.</p>
   </section>
   ${sent.length ? `<section class="sec"><h2>From this phone</h2><ul class="fbl">${sent.map(x => `<li><b>${esc(FB_TYPES[x.type] || 'Report')}</b> <span class="lbl">· ${esc(fdate(x.t))} · ${esc(x.how)} · ${esc(x.id)}</span><br><span class="muted">${esc(x.text)}</span></li>`).join('')}</ul></section>` : ''}`;
 };
