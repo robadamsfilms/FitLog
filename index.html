@@ -728,12 +728,11 @@ function trainLive() {
   </div>`;
   return top + rest + `<section class="lift card">
     <h2>${esc(l.name)}</h2>
-    <p class="lbl" style="margin-top:6px">${esc(l.equip || '')} · ${complete ? 'All ' + l.sets + ' sets done' + (k < slots(l) ? ' · optional set below' : '') : 'Set ' + (k + 1) + ' of ' + l.sets} · target ${reps(l)} reps${esc(nextW(l))}</p>
     ${l.equip === 'Barbell' ? (() => { const w = pW((rows[nextIdx] || rows[rows.length - 1] || {}).w); return `<div id="plt">${w ? plates(w) : ''}</div>`; })() : ''}
     ${table}
     
     <label class="f" style="margin-top:14px"><span class="lbl">Notes for ${esc(l.name)}</span><textarea id="liftNote" data-note="${id}" maxlength="500" rows="2" placeholder="Seat height, grip, how it felt">${esc(A.notes?.[id] ?? prev?.note ?? '')}</textarea></label>
-    ${A.notes?.[id] == null && prev?.note ? `<p class="lbl" style="margin-top:6px">Carried over from ${esc(ago(prev.start))}. Edit it or leave it, and it moves on to your next workout.</p>` : ''}${l.notes ? `<p class="lbl" style="margin-top:6px">Setup: ${esc(l.notes)}</p>` : ''}
+    ${A.notes?.[id] == null && prev?.note ? `<p class="lbl" style="margin-top:6px">From ${esc(ago(prev.start))}</p>` : ''}${l.notes ? `<p class="lbl" style="margin-top:6px">Setup: ${esc(l.notes)}</p>` : ''}
     <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm line" data-act="addRow">Add set</button><button class="btn sm" data-act="addDrop">↳ Drop set</button><span class="sp"></span>
       ${nx ? `<button class="btn ${complete ? 'pri' : 'line'}" data-act="curLift" data-id="${nx}">Next: ${esc(L(nx).name)}</button>` : allDone ? '<button class="btn pri" data-act="finish">Finish workout</button>' : ''}</div>
     <p class="lbl" style="margin-top:12px">${prev ? 'Last time was ' + ago(prev.start) : 'First time logging this lift'}${best ? ' · Best est. 1RM ' + fmt(Math.round(best)) + ' ' + U() : ''}</p>
