@@ -334,6 +334,14 @@ nav{position:relative;z-index:15;padding:6px max(8px,calc(env(safe-area-inset-ri
   background:rgba(12,15,21,.9);border-top:1px solid var(--hair);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%)}
 nav:has(.tour-hi){z-index:41}
 .f>.lbl:first-child,.fl{padding-left:13px}
+[data-sw]{position:relative;touch-action:pan-y}
+[data-sw].sw-on{overflow:hidden;overflow:clip}
+.sw-on>:not(.swd){transform:translateX(var(--sx,0px))}
+.sw-anim>:not(.swd){transition:transform .22s cubic-bezier(.2,.8,.2,1)}.sw-anim>.swd{transition:width .22s cubic-bezier(.2,.8,.2,1)}
+.swd{position:absolute;top:0;bottom:0;right:0;width:var(--sw,0px);padding:0;visibility:hidden;display:grid;place-items:center;overflow:hidden;white-space:nowrap;background:#D42F24;color:#fff;font-size:15px;font-weight:500}
+.sw-on>.swd{visibility:visible}
+.swf,.swf>.swd{border-radius:14px}
+[data-lp]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sh{padding:0 5px 0 11px}.sh span:first-child{text-align:center}
 nav button{font-size:11px;font-weight:400;letter-spacing:.01em;padding:7px 0 5px;border-radius:20px;color:rgba(228,234,245,.56);gap:3px}
 nav button[aria-current]{color:var(--ink);background:rgba(255,255,255,.07)}nav button[aria-current] svg{color:var(--ink)}
@@ -604,6 +612,7 @@ const I = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', dots: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', skip: '<path d="M6 6l8 6-8 6zM17 6v12"/>',
 };
+const swd = (verb, what) => `<button type="button" class="swd" data-act="swDel" aria-label="${verb} ${esc(what)}">${verb}</button>`;
 const ic = (n, label, act, data = '', cls = '') => `<button type="button" class="ib ${cls}" aria-label="${esc(label)}" data-act="${act}" ${data}><svg class="i" viewBox="0 0 24 24">${I[n]}</svg></button>`;
 
 const VIEW = {};
@@ -643,7 +652,7 @@ function trainIdle() {
     <p class="lbl">${todayPlan()?.id === nd.id ? 'Planned for today' : last ? 'Last done ' + ago(last.start) : 'Up next'}</p>
     <h1>${esc(nd.name)}</h1>
     ${chips}
-    ${ls.length ? `<p class="lbl" style="margin-top:14px">${onN} of ${ls.length} exercises on</p><ol class="plan" style="margin-top:6px">${ls.map(l => { const on = !(nd.off || []).includes(l.id); return `<li class="${on ? '' : 'off'}">${sw(nd.id, l, on)}<span style="font-weight:500">${esc(l.name)}</span></li>`; }).join('')}</ol>`
+    ${ls.length ? `<p class="lbl" style="margin-top:14px">${onN} of ${ls.length} exercises on</p><ol class="plan" style="margin-top:6px">${ls.map(l => { const on = !(nd.off || []).includes(l.id); return `<li class="${on ? '' : 'off'}" data-sw="day" data-day="${nd.id}" data-j="${nd.lifts.indexOf(l.id)}">${sw(nd.id, l, on)}<span style="font-weight:500" data-lp="${l.id}">${esc(l.name)}</span>${swd('Remove', l.name)}</li>`; }).join('')}</ol>`
       : `<p class="note" style="margin:16px 0">No exercises in this day yet.</p>`}
     <button class="btn line" style="margin:0 0 16px" data-act="addToDay" data-id="${nd.id}"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px">${I.plus}</svg>Add exercise to ${esc(nd.name)}</button>
     <button class="btn pri big" data-act="start" data-id="${nd.id}" ${onN ? '' : 'disabled'}>Start ${esc(nd.name)}</button>
@@ -651,9 +660,13 @@ function trainIdle() {
   ${weekCard()}`;
 }
 
+// Rows of sets shown for an exercise in this workout. Deleting a set fixes the count for this workout only.
+function rowsOf(A, id) { const k = workOf(A.sets?.[id]).length; return A.rows?.[id] != null ? Math.max(+A.rows[id], k) : Math.max(slots(S.lifts[id]), k) + (UI.add[id] || 0); }
+// Working sets wanted from an exercise today: the program's number, or fewer after sets were deleted.
+function want(A, id) { return Math.min(S.lifts[id].sets, A.rows?.[id] != null ? rowsOf(A, id) : Infinity); }
 function curOf(A) {
   const ids = (A.lifts || []).filter(id => S.lifts[id]);
-  const open = id => workOf(A.sets?.[id]).length < S.lifts[id].sets;
+  const open = id => workOf(A.sets?.[id]).length < want(A, id);
   const id = A.cur && ids.includes(A.cur) ? A.cur : ids.find(open) || ids[0];
   return { ids, id, open };
 }
@@ -684,7 +697,7 @@ function dropGone(id, n, j) {
 }
 function trainLive() {
   const A = S.active, { ids, id, open } = curOf(A), l = L(id), now = Date.now();
-  const total = ids.reduce((n, i) => n + Math.max(S.lifts[i].sets, workOf(A.sets?.[i]).length), 0), doneN = ids.reduce((n, i) => n + workOf(A.sets?.[i]).length, 0);
+  const total = ids.reduce((n, i) => n + Math.max(want(A, i), workOf(A.sets?.[i]).length), 0), doneN = ids.reduce((n, i) => n + workOf(A.sets?.[i]).length, 0);
   const resting = A.restUntil > now;
   const top = `<div class="bar-top"><div><h2>${esc(A.name)}</h2>${A.date ? `<p class="lbl">Logging for ${esc(fdate(fromYmd(A.date), { weekday: 'short', month: 'short', day: 'numeric' }))}</p>` : ''}<span class="num elapsed" data-tick="elapsed">${clock(now - A.start)}</span></div><span class="sp"></span>
     ${ic('dots', 'Workout options', 'liveMenu')}<button class="btn pri" data-act="finish">Finish</button></div>
@@ -696,7 +709,7 @@ function trainLive() {
     <div class="pw"><p class="lbl fl">Restart at</p>${pre(curLen)}${keep ? `<button class="btn sm line" style="margin-top:8px;white-space:normal;text-align:left;height:auto;padding:8px 12px" data-act="restKeep" data-id="${keep}">Always rest ${clock(keep * 1000)} on this exercise</button>` : ''}</div></section>`
     : l ? `<section class="rest idle" aria-label="Rest timer"><div class="pw"><div class="row hd"><p style="font-weight:500">Rest timer</p><span class="sp"></span><span class="lbl">${S.settings.autoRest && +l.rest > 0 ? clock(l.rest * 1000) + ' after each set of this exercise' : 'Starts when you tap a time'}</span></div>${pre(-1)}</div></section>` : '';
   if (!l) return top + `<div class="empty"><h2>No lifts in this workout</h2><p>Add one to start logging.</p><button class="btn pri" style="margin-top:14px" data-act="addToLive">Add exercise</button></div>`;
-  const done = A.sets?.[id] || [], work = workOf(done), k = work.length, prev = lastFor(id), pwk = workOf(prev?.sets), complete = k >= l.sets;
+  const done = A.sets?.[id] || [], work = workOf(done), k = work.length, prev = lastFor(id), pwk = workOf(prev?.sets), complete = k >= want(A, id);
   const hist = sessions().flatMap(s => s.lifts.filter(x => x.id === id).flatMap(x => (x.sets || []).map(z => e1(inU(z.w, s.unit), z.r))));
   const best = Math.max(0, ...hist);
   // One row per set: weight and reps you can type, last session's numbers beside them, and a check to log it.
@@ -706,7 +719,7 @@ function trainLive() {
   const groups = []; done.forEach((x, di) => { if (!x.d) groups.push({ di, x, drops: [] }); else if (groups.length) groups[groups.length - 1].drops.push({ di, x }); else rows.push({ kind: 'log', di, drop: true, p: -1, n: -1, w: x.w, r: x.r }); });
   const pd = UI.drops[id] || {}, dropW = lw => BW(l) ? 0 : pW(lw) > 0 ? Math.max(0, roundTo(pW(lw) * (1 - cut), step)) : '';
   let base = +l.w > 0 ? +l.w : pwk[0] ? inU(pwk[0].w, prev.unit) : BW(l) ? 0 : '';
-  for (let n = 0, nWork = Math.max(slots(l), k) + (UI.add[id] || 0); n < nWork; n++) {
+  for (let n = 0, nWork = rowsOf(A, id); n < nWork; n++) {
     const g = groups[n]; let lw;
     if (g) { rows.push({ kind: 'log', di: g.di, n, w: g.x.w, r: g.x.r }); base = lw = g.x.w; g.drops.forEach(dd => { rows.push({ kind: 'log', di: dd.di, drop: true, p: n, n: -1, w: dd.x.w, r: dd.x.r }); lw = dd.x.w; }); }
     else { const key = id + ':w' + n, dr = UI.draft[key], w = dr && dr.w != null ? dr.w : base; rows.push({ kind: 'work', n, key, w, r: dr ? dr.r ?? '' : '' }); base = lw = w; }
@@ -714,22 +727,22 @@ function trainLive() {
   }
   const nextIdx = rows.findIndex(v => v.kind !== 'log'), wVal = v => BW(l) ? (pW(v) > 0 ? '+' + fmt(pW(v)) : 'BW') : v;
   const queue = ids.map(i => { const x = L(i), n = workOf(A.sets?.[i]).length;
-    return `<li><button class="q" data-act="curLift" data-id="${i}"><span class="${i === id ? 'cur' : ''}" style="font-weight:500">${esc(x.name)}</span>
-      <span class="dots" aria-label="${n} of ${x.sets} sets">${Array.from({ length: Math.max(x.sets, n) }, (_, j) => `<i class="${j < n ? 'd' : ''}"></i>`).join('')}</span></button></li>`; }).join('');
+    const t = want(A, i); return `<li data-sw="live" data-id="${i}"><button class="q" data-act="curLift" data-id="${i}"><span class="${i === id ? 'cur' : ''}" style="font-weight:500" data-lp="${i}">${esc(x.name)}</span>
+      <span class="dots" aria-label="${n} of ${t} sets">${Array.from({ length: Math.max(t, n) }, (_, j) => `<i class="${j < n ? 'd' : ''}"></i>`).join('')}</span></button>${swd('Remove', x.name)}</li>`; }).join('');
   const order = ids.slice(ids.indexOf(id) + 1).concat(ids.slice(0, ids.indexOf(id)));
-  const nx = order.find(i => workOf(A.sets?.[i]).length < S.lifts[i].sets), allDone = ids.every(i => workOf(A.sets?.[i]).length >= S.lifts[i].sets);
+  const nx = order.find(i => workOf(A.sets?.[i]).length < want(A, i)), allDone = ids.every(i => workOf(A.sets?.[i]).length >= want(A, i));
   const table = `<div class="st" role="table" aria-label="Sets for ${esc(l.name)}">
     <div class="sh" role="row"><span>Set</span><span>Last time</span><span>${BW(l) ? '+' + U() : U()}</span><span>Reps</span><span></span></div>
     ${rows.map((v, i) => { const p = v.n >= 0 ? pwk[v.n] : null, nm = v.drop ? 'Drop set' + (v.p >= 0 ? ' under set ' + (v.p + 1) : '') : 'Set ' + (v.n + 1), da = `data-row="${i}" data-kind="${v.kind}" ${v.drop ? `data-drop="1" data-p="${v.p}"` : ''} ${v.kind === 'drop' ? `data-j="${v.j}"` : ''} ${v.kind === 'log' ? `data-di="${v.di}"` : `data-key="${v.key}"`}`;
-      return `<div class="sr ${v.kind === 'log' ? 'done' : i === nextIdx ? 'next' : ''} ${v.drop ? 'drop' : ''} ${v.kind === 'log' && !v.drop && v.r < l.rmin ? 'low' : ''}" role="row">
+      return `<div class="swf" role="row" data-sw="set" data-kind="${v.kind}" data-n="${v.n}" data-p="${v.p ?? -1}" data-j="${v.j ?? -1}" data-di="${v.di ?? -1}"><div class="sr ${v.kind === 'log' ? 'done' : i === nextIdx ? 'next' : ''} ${v.drop ? 'drop' : ''} ${v.kind === 'log' && !v.drop && v.r < l.rmin ? 'low' : ''}">
       ${v.kind === 'drop' ? `<button class="k dk kb" data-act="rmDropAt" data-id="${v.p}:${v.j}" aria-label="Cancel this drop set">↳<small>cancel</small></button>` : v.drop ? '<span class="k dk">↳<small>drop</small></span>' : `<button class="k kb" data-act="addDropAt" data-id="${v.n}" aria-label="Add a drop set under set ${v.n + 1}">${v.n + 1}<small>${v.n >= l.sets ? 'opt ↳' : '↳ drop'}</small></button>`}
       <span class="pv">${p ? esc(wLbl(l, inU(p.w, prev.unit))) + ' × ' + p.r : v.drop ? '' : '–'}</span>
       <input id="sw-${i}" ${BW(l) ? 'type="text"' : 'type="number" step="any" min="0"'} inputmode="decimal" value="${esc(wVal(v.w))}" placeholder="${BW(l) ? 'BW' : '–'}" aria-label="${nm} weight${BW(l) ? ', BW or added ' + U() : ' in ' + U()}" ${da} data-f="w">
       <input id="sr-${i}" type="number" inputmode="numeric" step="1" min="0" value="${esc(v.r)}" placeholder="${v.drop ? 'max' : esc(reps(l))}" aria-label="${nm} reps" ${da} data-f="r">
-      <button class="ck" data-act="ckSet" data-id="${i}" aria-pressed="${v.kind === 'log'}" aria-label="${v.kind === 'log' ? 'Remove logged ' + nm.toLowerCase() : 'Log ' + nm.toLowerCase()}"><svg class="i" viewBox="0 0 24 24">${I.check}</svg></button></div>`; }).join('')}
+      <button class="ck" data-act="ckSet" data-id="${i}" aria-pressed="${v.kind === 'log'}" aria-label="${v.kind === 'log' ? 'Remove logged ' + nm.toLowerCase() : 'Log ' + nm.toLowerCase()}"><svg class="i" viewBox="0 0 24 24">${I.check}</svg></button></div>${swd('Delete', nm.toLowerCase())}</div>`; }).join('')}
   </div>`;
   return top + rest + `<section class="lift card">
-    <h2>${esc(l.name)}</h2>
+    <h2 data-lp="${id}">${esc(l.name)}</h2>
     ${l.equip === 'Barbell' ? (() => { const w = pW((rows[nextIdx] || rows[rows.length - 1] || {}).w); return `<div id="plt">${w ? plates(w) : ''}</div>`; })() : ''}
     ${table}
     
@@ -888,12 +901,12 @@ VIEW.program = () => {
   return `<section><h1 style="font-size:44px;margin:6px 0 4px">Program</h1></section>
   ${ds.map((d, i) => `<article class="card day sec" style="margin-top:14px">
     <div class="row"><div style="flex:1 1 0"><h3><i class="dd" style="background:${dayCol(d)}"></i>${esc(d.name)}</h3><p class="lbl">${d.rest ? 'Rest day' : onIds(d).length + ' of ' + d.lifts.filter(x => S.lifts[x]).length + ' exercises on'}</p></div><div class="tools">${ic('up', 'Move ' + d.name + ' up', 'dayMove', `data-id="${d.id}" data-dir="-1"`, 'sm')}${ic('down', 'Move ' + d.name + ' down', 'dayMove', `data-id="${d.id}" data-dir="1"`, 'sm')}${ic('edit', 'Rename or delete ' + d.name, 'dayEdit', `data-id="${d.id}"`, 'sm')}</div></div>
-    <ul class="dl">${d.lifts.map((lid, j) => { const l = L(lid); if (!l) return ''; const on = !(d.off || []).includes(lid); return `<li class="${on ? '' : 'off'}">${sw(d.id, l, on)}<button style="text-align:left;min-height:var(--t)" data-act="liftEdit" data-id="${lid}"><span class="nm">${esc(l.name)}</span><br><span class="lbl">${setsTxt(l)} reps${esc(nextW(l))} · rest ${clock(l.rest * 1000)}</span></button>
-      <div class="tools">${ic('up', 'Move up', 'liftMove', `data-id="${d.id}" data-j="${j}" data-dir="-1"`, 'sm')}${ic('down', 'Move down', 'liftMove', `data-id="${d.id}" data-j="${j}" data-dir="1"`, 'sm')}${ic('x', 'Remove ' + l.name + ' from ' + d.name, 'liftOut', `data-id="${d.id}" data-j="${j}"`, 'sm')}</div></li>`; }).join('')}</ul>
+    <ul class="dl">${d.lifts.map((lid, j) => { const l = L(lid); if (!l) return ''; const on = !(d.off || []).includes(lid); return `<li class="${on ? '' : 'off'}" data-sw="day" data-day="${d.id}" data-j="${j}">${sw(d.id, l, on)}<button style="text-align:left;min-height:var(--t)" data-act="liftEdit" data-id="${lid}" data-lp="${lid}"><span class="nm">${esc(l.name)}</span><br><span class="lbl">${setsTxt(l)} reps${esc(nextW(l))} · rest ${clock(l.rest * 1000)}</span></button>
+      <div class="tools">${ic('up', 'Move up', 'liftMove', `data-id="${d.id}" data-j="${j}" data-dir="-1"`, 'sm')}${ic('down', 'Move down', 'liftMove', `data-id="${d.id}" data-j="${j}" data-dir="1"`, 'sm')}${ic('x', 'Remove ' + l.name + ' from ' + d.name, 'liftOut', `data-id="${d.id}" data-j="${j}"`, 'sm')}</div>${swd('Remove', l.name)}</li>`; }).join('')}</ul>
     ${d.rest ? '' : `<button class="btn line sm" data-act="addToDay" data-id="${d.id}">Add exercise</button>`}</article>`).join('')}
   <div class="row sec" style="flex-wrap:wrap"><button class="btn pri" data-act="dayNew">Add day</button><button class="btn line" data-act="tplMenu">Add a template</button></div>
   <section class="sec"><div class="row hd"><h2>Exercise library</h2><span class="sp"></span><button class="btn sm pri" data-act="liftEdit" data-id="">New exercise</button></div>
-    ${ls.length ? `<ul class="lib">${ls.map(l => `<li><button data-act="liftEdit" data-id="${l.id}"><span><span style="font-weight:500">${esc(l.name)}</span><br><span class="lbl">${esc(l.group || '')} · ${esc(l.equip || '')} · ${setsTxt(l)} · ${l.mode === 'manual' ? 'manual' : 'auto +' + fmt(l.inc)}</span></span><span class="num" style="font-size:20px">${esc(load(l))}</span></button></li>`).join('')}</ul>`
+    ${ls.length ? `<ul class="lib">${ls.map(l => `<li data-sw="lib" data-id="${l.id}"><button data-act="liftEdit" data-id="${l.id}" data-lp="${l.id}"><span><span style="font-weight:500">${esc(l.name)}</span><br><span class="lbl">${esc(l.group || '')} · ${esc(l.equip || '')} · ${setsTxt(l)} · ${l.mode === 'manual' ? 'manual' : 'auto +' + fmt(l.inc)}</span></span><span class="num" style="font-size:20px">${esc(load(l))}</span></button>${swd('Delete', l.name)}</li>`).join('')}</ul>`
       : `<p class="note">No exercises yet. Add one, or use a template.</p>`}</section>`;
 };
 
@@ -1056,10 +1069,7 @@ function liftEditor(id, addTo = '') {
     UI.wFor = ''; closeSheet(); toast(id ? 'Saved' : name + ' added' + (!id && toDay && S.days[toDay] ? ' to ' + S.days[toDay].name : addTo === '@live' ? ' to this workout' : ' to your library'));
   };
   const del = panel.querySelector('#lDel');
-  if (del) del.onclick = () => twoStep(del, 'Tap again to delete', () => {
-    for (const d of days()) if (d.lifts.includes(id)) put('days', d.id, { ...S.days[d.id], lifts: d.lifts.filter(x => x !== id) });
-    drop('lifts', id); closeSheet(); toast('Exercise deleted. Its past sessions stay in History.');
-  });
+  if (del) del.onclick = () => twoStep(del, 'Tap again to delete', () => { closeSheet(); delLift(id); });
 }
 function pickLifts(title, exclude, onPick, newTarget) {
   const ls = lifts().filter(l => !exclude.includes(l.id));
@@ -1168,7 +1178,8 @@ const ACT = {
   addDropAt: d => { const { id } = curOf(S.active), n = +d.id, m = UI.drops[id] ||= {}; m[n] = (m[n] || 0) + 1; render(); },
   rmDropAt: d => { const { id } = curOf(S.active), [n, j] = String(d.id).split(':').map(Number); dropGone(id, n, j); render(); },
   addDrop: () => { const A = S.active, { id } = curOf(A); ACT.addDropAt({ id: String(Math.max(0, workOf(A.sets?.[id]).length - 1)) }); },
-  addRow: () => { const { id } = curOf(S.active); UI.add[id] = (UI.add[id] || 0) + 1; render(); },
+  addRow: () => { const A = S.active, { id } = curOf(A); if (A.rows?.[id] != null) setMeta('active', { ...A, rows: { ...A.rows, [id]: rowsOf(A, id) + 1 } }); else UI.add[id] = (UI.add[id] || 0) + 1; render(); },
+  swDel: (d, b) => swAsk(b.closest('[data-sw]')),
   logSet: () => {
     const A = clone(S.active), { id, open: isOpen } = curOf(A), l = L(id); if (!l) return;
     const w = UI.w, r = UI.r, sets = [...(A.sets?.[id] || []), { w, r, t: Date.now() }];
@@ -1274,6 +1285,110 @@ function sessionSheet(id) {
     <div class="row" style="flex-wrap:wrap"><button class="btn pri" type="submit">Save</button><button class="btn line" type="button" data-act="close">Close</button><span class="sp"></span><button class="btn bad" type="button" id="sDel">Delete</button></div></form>`);
   panel.querySelector('#sf').onsubmit = e => { e.preventDefault(); const o0 = S.sessions[id], o = { ...o0, lifts: (o0.lifts || []).map((x, li) => ({ ...x, note: (panel.querySelector('#pn-' + li)?.value ?? x.note ?? '').slice(0, 500), sets: (x.sets || []).map((z, si) => ({ ...z, w: Math.max(0, Math.round((parseFloat(panel.querySelector('#pw-' + li + '-' + si)?.value) || 0) * 100) / 100), r: Math.max(0, Math.round(parseFloat(panel.querySelector('#pr-' + li + '-' + si)?.value) || 0)) })).filter(z => z.r > 0) })).filter(x => x.sets.length) }, st = /^\d{4}-\d{2}-\d{2}$/.test(val('sD')) ? atDate(o.start, val('sD')) : o.start; put('sessions', id, { ...o, start: st, end: st + Math.max(1, Math.round(num('sM', 1))) * 60000, kcal: Math.max(0, Math.round(num('sK', 0))), notes: val('sN').slice(0, 1000) }); closeSheet(); toast('Session updated'); };
   const del = panel.querySelector('#sDel'); del.onclick = () => twoStep(del, 'Tap again to delete', () => { drop('sessions', id); closeSheet(); toast('Session deleted'); });
+}
+
+// ----- Swipe a row left to delete it (with a confirm); press and hold an exercise name to rename it -----
+const SWO = 88, SW = { el: null, pid: 0, x0: 0, y0: 0, base: 0, x: 0, on: false, open: null, skip: false, lp: 0 };
+const zf = () => parseFloat(getComputedStyle(document.body).zoom) || 1;
+function swSet(el, x, anim) {
+  el.classList.toggle('sw-anim', !!anim); el.classList.add('sw-on');
+  el.style.setProperty('--sx', x + 'px'); el.style.setProperty('--sw', Math.max(0, -x - (el.classList.contains('swf') ? 6 : 0)) + 'px');
+}
+function swClose(el = SW.open) {
+  if (!el) return; if (SW.open === el) SW.open = null; swSet(el, 0, true);
+  setTimeout(() => { if (SW.open !== el && SW.el !== el) { el.classList.remove('sw-on', 'sw-anim'); el.style.removeProperty('--sx'); el.style.removeProperty('--sw'); } }, 240);
+}
+const lpClear = () => { clearTimeout(SW.lp); SW.lp = 0; };
+main.addEventListener('pointerdown', e => {
+  SW.skip = false; if (e.button > 0) return;
+  if (SW.open && !SW.open.isConnected) SW.open = null;
+  const el = e.target.closest('[data-sw]');
+  if (SW.open && SW.open !== el) { swClose(); SW.skip = true; return; } // a tap anywhere else only closes the open row
+  const lp = e.target.closest('[data-lp]'); lpClear(); SW.lx = e.clientX; SW.ly = e.clientY;
+  if (lp) SW.lp = setTimeout(() => { SW.lp = 0; if (SW.on) return; SW.el = null; SW.skip = true; navigator.vibrate?.(15); renameLift(lp.dataset.lp); }, 500);
+  if (el) Object.assign(SW, { el, pid: e.pointerId, x0: e.clientX, y0: e.clientY, base: el === SW.open ? -SWO : 0, x: el === SW.open ? -SWO : 0, on: false });
+});
+main.addEventListener('pointermove', e => {
+  if (SW.lp && Math.hypot(e.clientX - SW.lx, e.clientY - SW.ly) > 8) lpClear();
+  if (!SW.el || e.pointerId !== SW.pid || !SW.el.isConnected) return;
+  const z = zf(), dx = (e.clientX - SW.x0) / z, dy = (e.clientY - SW.y0) / z;
+  if (!SW.on) {
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+    if (Math.abs(dy) >= Math.abs(dx) || (SW.base === 0 && dx > 0)) { SW.el = null; return; }
+    SW.on = true; lpClear(); try { SW.el.setPointerCapture(e.pointerId); } catch {}
+  }
+  const W = SW.el.getBoundingClientRect().width / z;
+  SW.x = Math.min(0, Math.max(-W, SW.base + dx)); swSet(SW.el, SW.x, false);
+});
+const swEnd = e => {
+  lpClear(); const el = SW.el; if (!el || e.pointerId !== SW.pid) return; SW.el = null;
+  if (!SW.on) { if (el === SW.open && !e.target.closest('.swd')) { swClose(el); SW.skip = true; } return; }
+  SW.on = false; SW.skip = true; if (!el.isConnected) return;
+  const W = el.getBoundingClientRect().width / zf();
+  if (e.type === 'pointerup' && SW.x < -W * 0.6) { swSet(el, -W, true); SW.open = el; setTimeout(() => swAsk(el), 160); } // a long swipe goes straight to the confirm
+  else if (SW.x < -SWO / 2) { swSet(el, -SWO, true); SW.open = el; }
+  else { SW.open = el; swClose(el); }
+};
+main.addEventListener('pointerup', swEnd); main.addEventListener('pointercancel', swEnd);
+document.addEventListener('pointerdown', e => { if (SW.open && !main.contains(e.target)) swClose(); }, true);
+main.addEventListener('click', e => { if (SW.skip) { SW.skip = false; e.stopPropagation(); e.preventDefault(); } }, true);
+main.addEventListener('contextmenu', e => { if (e.target.closest('[data-lp]')) e.preventDefault(); });
+
+function confirmSheet(title, note, yes, fn) {
+  openSheet(`<h2 id="sheetTitle">${title}</h2>${note ? `<p class="note">${note}</p>` : ''}<div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn bad" type="button" id="cfYes">${yes}</button><button class="btn line" type="button" data-act="close">Cancel</button></div>`);
+  panel.querySelector('#cfYes').onclick = () => { closeSheet(); fn(); };
+}
+function swAsk(el) {
+  if (!el?.isConnected) return; const d = el.dataset;
+  if (d.sw === 'set') {
+    const A = S.active, id = A && curOf(A).id, l = id && L(id); if (!l) return;
+    const x = d.kind === 'log' ? A.sets?.[id]?.[+d.di] : null, isDrop = d.kind === 'drop' || !!x?.d, withDrops = x && !x.d && A.sets[id][+d.di + 1]?.d;
+    return confirmSheet(isDrop ? 'Delete this drop set?' : 'Delete set ' + (+d.n + 1) + '?', x ? `Logged ${esc(wLbl(l, x.w))} × ${x.r}.${withDrops ? ' Its drop sets go with it.' : ''}` : '', 'Delete', () => delSet(d));
+  }
+  if (d.sw === 'live') { const l = L(d.id), n = workOf(S.active?.sets?.[d.id]).length; if (!l) return;
+    return confirmSheet('Remove ' + esc(l.name) + ' from this workout?', n ? plural(n, 'logged set') + (n === 1 ? ' goes' : ' go') + ' with it.' : '', 'Remove', () => delLive(d.id)); }
+  if (d.sw === 'day') { const day = S.days[d.day], lid = day?.lifts?.[+d.j], l = L(lid); if (!l) return;
+    return confirmSheet('Remove ' + esc(l.name) + ' from ' + esc(day.name) + '?', 'It stays in your exercise library.', 'Remove', () => ACT.liftOut({ id: d.day, j: d.j })); }
+  if (d.sw === 'lib') { const l = L(d.id); if (!l) return;
+    return confirmSheet('Delete ' + esc(l.name) + '?', 'It comes out of every day in your program. Past workouts stay in History.', 'Delete', () => delLift(d.id)); }
+}
+// Row n of an exercise's set table is gone: typed values and pending drop sets below it move up one row.
+function shiftRows(id, n) {
+  const out = {};
+  for (const [key, v] of Object.entries(UI.draft)) { const m = key.match(/^(.*):(w|d)(\d+)(:\d+)?$/);
+    if (!m || m[1] !== id) { out[key] = v; continue; } const r = +m[3]; if (r === n) continue; out[r > n ? `${id}:${m[2]}${r - 1}${m[4] || ''}` : key] = v; }
+  UI.draft = out;
+  const pd = UI.drops[id]; if (pd) { const q = {}; for (const [r, c] of Object.entries(pd)) { if (+r === n) continue; q[+r > n ? +r - 1 : +r] = c; } UI.drops[id] = q; }
+}
+function delSet(d) {
+  const A = clone(S.active), id = curOf(A).id; if (!S.lifts[id]) return;
+  const before = S.active, keep = { draft: { ...UI.draft }, drops: clone(UI.drops), add: { ...UI.add } }, had = rowsOf(A, id), sets = [...(A.sets?.[id] || [])];
+  const undo = () => { UI.draft = keep.draft; UI.drops = keep.drops; UI.add = keep.add; setMeta('active', before); render(); };
+  if (d.kind === 'drop') { dropGone(id, +d.p, +d.j); render(); return toast('Drop set deleted', undo); }
+  if (d.kind === 'log') { const di = +d.di, gone = sets[di]; let c = 1; if (!gone?.d) while (sets[di + c]?.d) c++;
+    sets.splice(di, c); A.sets = { ...A.sets, [id]: sets };
+    if (gone?.d) { setMeta('active', A); render(); return toast('Drop set deleted', undo); } }
+  shiftRows(id, +d.n); A.rows = { ...(A.rows || {}), [id]: Math.max(0, had - 1) }; delete UI.add[id];
+  setMeta('active', A); render(); toast('Set deleted', undo);
+}
+function delLive(id) {
+  const before = S.active, A = clone(S.active), nm = L(id)?.name || 'Exercise';
+  A.lifts = A.lifts.filter(x => x !== id); for (const k of ['sets', 'notes', 'rows']) if (A[k]) delete A[k][id]; if (A.cur === id) A.cur = '';
+  setMeta('active', A); render(); toast(nm + ' removed from this workout', () => { setMeta('active', before); render(); });
+}
+function delLift(id) {
+  const l = S.lifts[id]; if (!l) return; const was = days().filter(d => (S.days[d.id].lifts || []).includes(id)).map(d => [d.id, S.days[d.id].lifts]);
+  for (const [did, ls] of was) put('days', did, { ...S.days[did], lifts: ls.filter(x => x !== id) });
+  drop('lifts', id); render();
+  toast(l.name + ' deleted. Past workouts stay in History.', () => { put('lifts', id, l); for (const [did, ls] of was) if (S.days[did]) put('days', did, { ...S.days[did], lifts: ls }); render(); });
+}
+function renameLift(id) {
+  const l = S.lifts[id]; if (!l) return;
+  openSheet(`<h2 id="sheetTitle">Rename exercise</h2><form id="rn">${field('rnName', 'Name', l.name, 'text', 'maxlength="60" required autocomplete="off" enterkeyhint="done"')}
+    <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn pri" type="submit">Save</button><button class="btn line" type="button" data-act="close">Cancel</button></div></form>`);
+  setTimeout(() => panel.querySelector('#rnName')?.select(), 60);
+  panel.querySelector('#rn').onsubmit = e => { e.preventDefault(); const name = val('rnName').trim(); if (!name) return panel.querySelector('#rnName').focus();
+    const was = S.lifts[id]?.name; if (S.lifts[id] && name !== was) put('lifts', id, { ...S.lifts[id], name }); closeSheet(); if (name !== was) toast('Renamed to ' + name); };
 }
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const ae = document.activeElement; if (ae?.dataset?.note) ae.blur(); const f = ACT[b.dataset.act]; if (f) { e.preventDefault(); f(b.dataset, b); } });
@@ -1393,7 +1508,7 @@ const TOURS = {
     { t: 'Welcome to Lift Log', x: 'A quick tour of getting set up. It takes about 30 seconds, and you can skip it any time.' },
     { s: '.tpl article', t: 'Start from a split', x: 'Tap Use to load ready-made training days and exercises. Every lift, set, rep range and weight can be changed afterwards.' },
     { s: '.tpl > button', t: 'Or build your own', x: 'Start from scratch to create your own days and exercises.' },
-    { s: 'nav button[data-id="program"]', t: 'Program', x: 'Your training days, in the order you rotate through them. Add, rename and reorder days, and tap any exercise to edit its sets, reps, weight step and rest.' },
+    { s: 'nav button[data-id="program"]', t: 'Program', x: 'Your training days, in the order you rotate through them. Add, rename and reorder days, and tap any exercise to edit its sets, reps, weight step and rest. Swipe an exercise left to remove it, or press and hold its name to rename it.' },
     { s: 'nav button[data-id="history"]', t: 'Calendar', x: 'What you’ve done and what’s coming next. Tap a day to plan a workout or log one you missed.' },
     { s: 'nav button[data-id="progress"]', t: 'Progress', x: 'Strength over time, weekly volume, consistency and personal bests fill in as you log.' },
     { s: 'nav button[data-id="beta"]', t: 'Beta', x: 'Found a bug or have an idea? Send it to Rob from here. It goes straight to him.' },
@@ -1412,9 +1527,9 @@ const TOURS = {
     { s: '.sr .ck', t: 'Check it off', x: 'Tap the check to log the set. That starts your rest timer. Tap it again to undo.' },
     { s: '.pre', t: 'Rest timer', x: 'Tap a time to restart the timer at that length. While you rest you also get −15 s, +15 s and Skip.' },
     { s: '.sr .kb', t: 'Drop sets', x: 'Tap a set’s number to add a drop set right under that set. It starts 20% lighter, and logging it leaves your rest timer running.' },
-    { s: 'button[data-act="addRow"]', t: 'More sets', x: 'Add set gives you another working set.' },
+    { s: 'button[data-act="addRow"]', t: 'More sets', x: 'Add set gives you another working set. Swipe a set left to delete it.' },
     { s: '[data-note]', t: 'Notes', x: 'Seat height, grip, how it felt. Your note shows up the next time you do this exercise.' },
-    { s: 'button.btn[data-act="curLift"]', t: 'Next exercise', x: 'Move on when you’re done, or tap any exercise in the list below.' },
+    { s: 'button.btn[data-act="curLift"]', t: 'Next exercise', x: 'Move on when you’re done, or tap any exercise in the list below. Swipe one left to remove it. Press and hold a name to rename it.' },
     { s: 'button[data-act="finish"]', t: 'Finish', x: 'Save the session, add calories from your watch, and confirm any weight increases for next time.' },
   ],
 };
