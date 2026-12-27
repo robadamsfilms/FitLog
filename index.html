@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lift Log</title>
+<title>Collar</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Lift Log">
+<meta name="apple-mobile-web-app-title" content="Collar">
 <meta name="theme-color" content="#06080C">
 <meta name="claude:search" content="A weightlifting tracker app for planning lifts, logging sets and reps live during a workout with a workout clock and rest timer, and charting strength progress over time. Every exercise, program day, rep range, weight increment and rest time is editable, and weights rise automatically when every rep is hit (progressive overload). Dark iron-and-chalk design with condensed scoreboard numerals and a barbell plate-loading diagram. Similar to Strong or Hevy workout logs.">
 <style>
@@ -47,7 +47,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="app">
 <header>
 <svg class="mark" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10.5" fill="none" stroke="var(--acc)" stroke-width="1.6"/><circle cx="13" cy="13" r="5.5" fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1.2"/><circle cx="13" cy="13" r="1.8" fill="var(--acc)"/></svg>
-<span class="brand">Lift Log</span>
+<span class="brand">Collar</span>
 <span id="sync"><i></i><span>Connecting</span></span>
 </header>
 
@@ -1238,11 +1238,11 @@ const ACT = {
     openSheet(`<h2 id="sheetTitle">Backup</h2><p class="note">Copy this text and keep it somewhere safe. Paste it into Restore to bring everything back.</p><label class="f" style="margin-top:12px"><span class="lbl">Backup (${Math.round(data.length / 1024)} KB)</span><textarea id="bk" readonly style="min-height:160px;font-size:13px">${esc(data)}</textarea></label>
       <div class="row" style="margin-top:14px"><button class="btn pri" id="bkCopy">Copy</button><button class="btn line" data-act="close">Done</button></div>`);
     panel.querySelector('#bkCopy').onclick = async () => { try { await navigator.clipboard.writeText(data); toast('Backup copied'); } catch { panel.querySelector('#bk').select(); toast('Select all and copy'); } }; },
-  import: () => { openSheet(`<h2 id="sheetTitle">Restore</h2><p class="note">Paste a Lift Log backup. Exercises, days and sessions in it are added or updated; nothing else is deleted.</p>
+  import: () => { openSheet(`<h2 id="sheetTitle">Restore</h2><p class="note">Paste a Collar backup. Exercises, days and sessions in it are added or updated; nothing else is deleted.</p>
       <label class="f" style="margin-top:12px"><span class="lbl">Backup text</span><textarea id="imp" style="min-height:160px;font-size:13px"></textarea></label><p id="impErr" class="lbl" style="color:var(--warn)" hidden></p>
       <div class="row" style="margin-top:14px"><button class="btn pri" id="impGo">Restore</button><button class="btn line" data-act="close">Cancel</button></div>`);
     panel.querySelector('#impGo').onclick = () => { let o; try { o = JSON.parse(val('imp')); } catch {} const er = panel.querySelector('#impErr');
-      if (!o || o.app !== 'lift-log') { er.hidden = false; er.textContent = 'That doesn’t look like a Lift Log backup.'; return; }
+      if (!o || o.app !== 'lift-log') { er.hidden = false; er.textContent = 'That doesn’t look like a Collar backup.'; return; }
       let n = 0; for (const col of ['lifts', 'days', 'sessions', 'plan']) for (const [id, v] of Object.entries(o[col] || {})) if (v && typeof v === 'object' && /^[\w.~:@+-]{1,100}$/.test(id)) { put(col, id, v); n++; }
       if (o.settings && typeof o.settings === 'object') setMeta('settings', { ...DEF, ...o.settings, next: '' });
       applyAccent(); closeSheet(); toast('Restored ' + plural(n, 'item')); }; },
@@ -1460,7 +1460,7 @@ function upCheck() {
 
 // ---------- Beta: testers send bug reports and ideas to Rob by email; a daily Claude task collects them ----------
 const FB_TO = () => ['rob', 'robadamsfilms.com'].join('@'); // split so the address isn't sitting whole in the public code
-const APP_V = '2.0';
+const APP_V = '2.1';
 const FBK = 'liftlog.fb';
 const fbGet = () => { try { return JSON.parse(localStorage.getItem(FBK)) || {}; } catch { return UI.fb || {}; } };
 const fbSet = o => { const v = { ...fbGet(), ...o }; UI.fb = v; try { localStorage.setItem(FBK, JSON.stringify(v)); } catch {} };
@@ -1473,11 +1473,11 @@ function fbReport() {
   const id = 'LL-' + Date.now().toString(36).slice(-5).toUpperCase();
   const first = text.split('\n')[0].replace(/\s+/g, ' ').slice(0, 60);
   const lines = [text, '', '— ' + (name || 'A tester'), 'Report ' + id];
-  if (dev) lines.push('', 'App and phone details:', '- Lift Log ' + APP_V + ', running as ' + runningAs(),
+  if (dev) lines.push('', 'App and phone details:', '- Collar ' + APP_V + ', running as ' + runningAs(),
     '- Screen ' + screen.width + '×' + screen.height + ' @' + (devicePixelRatio || 1) + 'x, display size ' + Math.round(zOf(S.settings.scale) * 100) + '%',
     '- Program: ' + plural(days().length, 'day') + ', ' + plural(lifts().length, 'exercise') + ', ' + plural(sessions().length, 'workout') + ' logged' + (S.active ? ', workout in progress' : ''),
     '- ' + navigator.userAgent);
-  return { id, type, text, subject: `[Lift Log beta] ${FB_TYPES[type]}: ${first}`, body: lines.join('\n') };
+  return { id, type, text, subject: `[Collar beta] ${FB_TYPES[type]}: ${first}`, body: lines.join('\n') };
 }
 function fbDone(r, how) {
   const f = fbGet(); fbSet({ text: '', sent: [{ t: Date.now(), type: r.type, id: r.id, how, text: r.text.slice(0, 90) }, ...(f.sent || [])].slice(0, 10) }); render();
@@ -1505,7 +1505,7 @@ const tipsGet = () => ({ ...(S.settings.tips || (mode === 'db' ? null : legacyTi
 const tipsSet = patch => setSetting('tips', { ...tipsGet(), ...patch });
 const TOURS = {
   setup: [
-    { t: 'Welcome to Lift Log', x: 'A quick tour of getting set up. It takes about 30 seconds, and you can skip it any time.' },
+    { t: 'Welcome to Collar', x: 'A quick tour of getting set up. It takes about 30 seconds, and you can skip it any time.' },
     { s: '.tpl article', t: 'Start from a split', x: 'Tap Use to load ready-made training days and exercises. Every lift, set, rep range and weight can be changed afterwards.' },
     { s: '.tpl > button', t: 'Or build your own', x: 'Start from scratch to create your own days and exercises.' },
     { s: 'nav button[data-id="program"]', t: 'Program', x: 'Your training days, in the order you rotate through them. Add, rename and reorder days, and tap any exercise to edit its sets, reps, weight step and rest. Swipe an exercise left to remove it, or press and hold its name to rename it.' },

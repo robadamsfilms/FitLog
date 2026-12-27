@@ -1,4 +1,4 @@
-# Lift Log
+# Collar
 
 A dark, mobile-first weightlifting tracker built for a 3-on / 1-off split. It covers planning lifts, logging every set during a workout, and charting progress over time.
 
@@ -13,6 +13,7 @@ The live app runs as a Claude artifact. It keeps your exercises, program days an
 - **This week, day by day.** Progress and Train show the current week Monday to Sunday with each weekday and date: days you trained in that workout's colour (tap to open it), today outlined, and the rotation's planned days ahead dashed. A bar tracks your weekly goal, which is set in Settings. This replaces the 16-week grid.
 - **New look.** Frosted-glass surfaces over a softly lit dark background, the iPhone's own system typeface in light and regular weights instead of a bold condensed face, hairline borders, and a glass tab bar docked to the bottom edge. No web fonts, so it also opens faster.
 - **Beta tab** for testers to send bug reports and suggestions, plus a first-run walkthrough.
+- **New name: Collar,** with a barbell-collar icon. Backups made before the rename still restore.
 - **Swipe to delete.** Swipe a set left in the workout to delete it, or an exercise to take it out of the workout, a training day, or the library. Every delete asks first and can be undone from the notice that follows. Deleting a set only changes today's workout, not the program.
 - **Press and hold to rename.** Hold an exercise's name in the workout or in Program to rename it.
 
@@ -38,7 +39,7 @@ The live app runs as a Claude artifact. It keeps your exercises, program days an
 
 ## Home Screen app
 
-If this folder is hosted as a website (for example on GitHub Pages), open it in Safari on iPhone and choose **Share → Add to Home Screen**. It installs as **Lift Log** with the plate icon and opens full screen, without Safari's address bar.
+If this folder is hosted as a website (for example on GitHub Pages), open it in Safari on iPhone and choose **Share → Add to Home Screen**. It installs as **Collar** with the barbell collar icon and opens full screen, without Safari's address bar.
 
 ## Running it outside Claude
 

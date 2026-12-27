@@ -1,11 +1,11 @@
 {
-  "name": "Lift Log",
-  "short_name": "Lift Log",
+  "name": "Collar",
+  "short_name": "Collar",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0E0F11",
-  "theme_color": "#0E0F11",
+  "background_color": "#06080C",
+  "theme_color": "#06080C",
   "icons": [
     {
       "src": "icons/icon-192.png",
