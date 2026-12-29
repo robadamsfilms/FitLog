@@ -13,6 +13,15 @@ The live app runs as a Claude artifact. It keeps your exercises, program days an
 - **This week, day by day.** Progress and Train show the current week Monday to Sunday with each weekday and date: days you trained in that workout's colour (tap to open it), today outlined, and the rotation's planned days ahead dashed. A bar tracks your weekly goal, which is set in Settings. This replaces the 16-week grid.
 - **New look.** Frosted-glass surfaces over a softly lit dark background, the iPhone's own system typeface in light and regular weights instead of a bold condensed face, hairline borders, and a glass tab bar docked to the bottom edge. No web fonts, so it also opens faster.
 - **Beta tab** for testers to send bug reports and suggestions, plus a first-run walkthrough.
+- **2.2: startup splash and a full beta-test round.** The app opens on the Collar icon (iOS launch images for every current iPhone size, then a short in-app splash). Fixes from 8 test passes:
+  - Weights: a minus sign, letters or "1e3" are refused instead of misread; "22,5" reads as 22.5; every weight box takes BW, +25, commas and "lb".
+  - Logged sets can't be edited down to 0 reps or an empty weight, and a quick double tap on ✓ no longer un-logs the set.
+  - Exercise editor: reps typed high-to-low are flipped, a blank end of the range copies the other end, blank step and rest keep sensible defaults, and duplicate exercise names are refused (also when renaming).
+  - Days: a nameless day says why it won't save.
+  - Finishing and editing workouts: no future dates, minutes capped at 600, calories at 5,000; editing away every set asks you to use Delete instead.
+  - Settings boxes stay within sensible limits and show the value actually saved; clearing a box keeps the old value.
+  - Restore cleans up odd or hand-edited backups instead of breaking screens.
+  - If the phone's storage is full, the header and a notice say so instead of losing changes quietly.
 - **New name: Collar,** with a spring-clip collar icon. Backups made before the rename still restore.
 - **Swipe to delete.** Swipe a set left in the workout to delete it, or an exercise to take it out of the workout, a training day, or the library. Every delete asks first and can be undone from the notice that follows. Deleting a set only changes today's workout, not the program.
 - **Press and hold to rename.** Hold an exercise's name in the workout or in Program to rename it.
