@@ -405,6 +405,7 @@ svg.i{stroke-width:1.5}
 
 /* train */
 .hero h1{font-size:clamp(34px,9.5vw,46px);font-weight:300;letter-spacing:-.03em;margin:2px 0 14px}
+.hero .lead{margin:4px 0 0;font-size:20px;line-height:1.2;font-weight:400;color:var(--dim);letter-spacing:-.01em}
 .plan{border-top-color:var(--line)}.plan li{border-bottom-color:var(--line)}
 .plan .wb{font-family:var(--num);font-weight:300}
 .bar-top h2{font-size:24px;font-weight:400}
@@ -695,14 +696,16 @@ function trainIdle() {
   const nd = nextDay(), ls = nd.lifts.map(L).filter(Boolean), last = sessions().find(s => s.day === nd.id), onN = onIds(nd).length;
   const chips = `<div class="chips" role="group" aria-label="Choose a day">${ds.map(d => `<button class="chip ${d.id === nd.id ? 'on' : ''}" data-act="pickDay" data-id="${d.id}">${esc(d.name)}</button>`).join('')}</div>`;
   const after = ds[(ds.findIndex(d => d.id === nd.id) + 1) % ds.length];
-  return (nd.rest ? `<section class="hero"><p class="lbl">Up next</p><h1>${esc(nd.name)}</h1>${chips}
+  // The screen opens by naming the day: "Today's workout" over its title. Once a workout is saved today, what's shown is the next one.
+  const doneToday = sessions().some(s => ymd(s.start) === ymd(Date.now())), lead = doneToday ? 'Next workout' : nd.rest ? 'Today' : 'Today’s workout';
+  return (nd.rest ? `<section class="hero"><p class="lead">${lead}</p><h1>${esc(nd.name)}</h1>${chips}
     <p class="note" style="margin:18px 0">Recovery day: nothing to log.${after && after.id !== nd.id ? ' After it comes ' + esc(after.name) + '.' : ''}</p>
     <button class="btn pri big" data-act="restDone" data-id="${nd.id}">Rest done${after && after.id !== nd.id ? ', next ' + esc(after.name) : ''}</button></section>`
   : `<section class="hero">
-    <p class="lbl">${todayPlan()?.id === nd.id ? 'Planned for today' : last ? 'Last done ' + ago(last.start) : 'Up next'}</p>
+    <p class="lead">${lead}</p>
     <h1>${esc(nd.name)}</h1>
     ${chips}
-    ${ls.length ? `<p class="lbl" style="margin-top:14px">${onN} of ${ls.length} exercises on</p><ol class="plan" style="margin-top:6px">${ls.map(l => { const on = !(nd.off || []).includes(l.id); return `<li class="${on ? '' : 'off'}" data-sw="day" data-day="${nd.id}" data-j="${nd.lifts.indexOf(l.id)}">${sw(nd.id, l, on)}<span style="font-weight:500" data-lp="${l.id}">${esc(l.name)}</span>${swd('Remove', l.name)}</li>`; }).join('')}</ol>`
+    ${ls.length ? `<p class="lbl" style="margin-top:14px">${onN} of ${ls.length} exercises on${last ? ' · last done ' + ago(last.start) : ''}</p><ol class="plan" style="margin-top:6px">${ls.map(l => { const on = !(nd.off || []).includes(l.id); return `<li class="${on ? '' : 'off'}" data-sw="day" data-day="${nd.id}" data-j="${nd.lifts.indexOf(l.id)}">${sw(nd.id, l, on)}<span style="font-weight:500" data-lp="${l.id}">${esc(l.name)}</span>${swd('Remove', l.name)}</li>`; }).join('')}</ol>`
       : `<p class="note" style="margin:16px 0">No exercises in this day yet.</p>`}
     <button class="btn line" style="margin:0 0 16px" data-act="addToDay" data-id="${nd.id}"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px">${I.plus}</svg>Add exercise to ${esc(nd.name)}</button>
     <button class="btn pri big" data-act="start" data-id="${nd.id}" ${onN ? '' : 'disabled'}>Start ${esc(nd.name)}</button>
@@ -1563,7 +1566,7 @@ function upCheck() {
 
 // ---------- Beta: testers send bug reports and ideas to Rob by email; a daily Claude task collects them ----------
 const FB_TO = () => ['rob', 'robadamsfilms.com'].join('@'); // split so the address isn't sitting whole in the public code
-const APP_V = '2.3';
+const APP_V = '2.4';
 const FBK = 'liftlog.fb';
 const fbGet = () => { try { return JSON.parse(localStorage.getItem(FBK)) || {}; } catch { return UI.fb || {}; } };
 const fbSet = o => { const v = { ...fbGet(), ...o }; UI.fb = v; try { localStorage.setItem(FBK, JSON.stringify(v)); } catch {} };
