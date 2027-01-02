@@ -513,7 +513,8 @@ const d0 = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTim
 const dayDiff = (a, b) => Math.round((d0(a) - d0(b)) / 864e5);
 const fdate = (t, o = { month: 'short', day: 'numeric' }) => new Date(t).toLocaleDateString(undefined, o);
 const ago = t => { const n = dayDiff(Date.now(), t); return n === 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? n + ' days ago' : fdate(t); };
-const monday = t => { const d = new Date(d0(t)); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
+// Weeks run Sunday to Saturday, like a wall calendar: the calendar grid, the This week card and the weekly goal all start on Sunday
+const weekStart = t => { const d = new Date(d0(t)); d.setDate(d.getDate() - d.getDay()); return d.getTime(); };
 const reps = l => +l.rmin === +l.rmax ? String(l.rmax) : l.rmin + '–' + l.rmax;
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const ymd = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -824,10 +825,10 @@ function hist() {
 // Bodyweight lifts (no added weight logged) are judged by reps, not by an estimated 1RM of zero.
 const bestOf = H => H.pts.reduce((a, p) => (H.bw ? p.reps > a.reps : p.e1 > a.e1) ? p : a, H.pts[0]);
 const setLbl = (id, w) => +w > 0 ? (S.lifts[id] && BW(S.lifts[id]) ? 'BW+' : '') + fmt(w) : 'BW';
-// This week, Monday to Sunday: each day with its weekday and date, what was trained (in that workout's colour, tap to open it)
+// This week, Sunday to Saturday: each day with its weekday and date, what was trained (in that workout's colour, tap to open it)
 // and, for today and the days ahead, what the rotation has planned.
 function weekCard() {
-  const wk = monday(Date.now()), t0 = d0(Date.now()), goal = Math.max(1, +S.settings.goal || 3), ss = sessions(), sched = schedule(addDays(wk, 6));
+  const wk = weekStart(Date.now()), t0 = d0(Date.now()), goal = Math.max(1, +S.settings.goal || 3), ss = sessions(), sched = schedule(addDays(wk, 6));
   const cells = Array.from({ length: 7 }, (_, i) => {
     const t = addDays(wk, i), it = ss.filter(s => dayDiff(s.start, t) === 0), today = t === t0;
     if (it.length) { const s = it[it.length - 1], d = S.days[s.day] || { name: s.name }; return { t, kind: 'done', col: dayCol(d), lbl: dayShort(d) + (it.length > 1 ? ' ×' + it.length : ''), id: s.id, today }; }
@@ -984,11 +985,11 @@ function startDay(id, date) {
 }
 VIEW.history = () => {
   const now = Date.now(), m0 = UI.month ? fromYmd(UI.month + '-01') : (() => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); })();
-  const mo = new Date(m0), y = mo.getFullYear(), m = mo.getMonth(), last = new Date(y, m + 1, 0).getTime(), first = monday(m0);
+  const mo = new Date(m0), y = mo.getFullYear(), m = mo.getMonth(), last = new Date(y, m + 1, 0).getTime(), first = weekStart(m0);
   const ss = sessions(), byDay = {}; for (const s of ss) (byDay[ymd(s.start)] ||= []).push(s);
   const sched = schedule(addDays(last, 6)), today = ymd(now);
   const wk = Array.from({ length: 7 }, (_, i) => fdate(addDays(first, i), { weekday: 'short' }));
-  const cells = []; for (let t = first; t <= last || new Date(t).getDay() !== 1; t = addDays(t, 1)) cells.push(t);
+  const cells = []; for (let t = first; t <= last || new Date(t).getDay() !== 0; t = addDays(t, 1)) cells.push(t);
   const mark = (d, kind, label) => `<span class="m ${kind}" style="--c:${dayCol(d)}">${esc(label)}</span>`;
   const grid = cells.map(t => {
     const k = ymd(t), out = new Date(t).getMonth() !== m, done = byDay[k] || [], sc = sched[k], p = S.plan[k];
@@ -1566,7 +1567,7 @@ function upCheck() {
 
 // ---------- Beta: testers send bug reports and ideas to Rob by email; a daily Claude task collects them ----------
 const FB_TO = () => ['rob', 'robadamsfilms.com'].join('@'); // split so the address isn't sitting whole in the public code
-const APP_V = '2.4';
+const APP_V = '2.5';
 const FBK = 'liftlog.fb';
 const fbGet = () => { try { return JSON.parse(localStorage.getItem(FBK)) || {}; } catch { return UI.fb || {}; } };
 const fbSet = o => { const v = { ...fbGet(), ...o }; UI.fb = v; try { localStorage.setItem(FBK, JSON.stringify(v)); } catch {} };

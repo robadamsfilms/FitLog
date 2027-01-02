@@ -10,7 +10,7 @@ The live app runs as a Claude artifact. It keeps your exercises, program days an
 - **"Time to move up?" nudge.** When an exercise comes up and last time at least one working set reached 10 reps (change the number in Settings, 0 turns it off) at the weight you're about to start with, the app offers +5 or +10 lb (+2.5 or +5 kg). Pick one and set 1 starts there, with the sets after it following. It asks once per exercise per workout, and you can turn it off for a single exercise.
 - **Bodyweight exercises read BW.** New exercises named like a bodyweight move (pull-ups, chin-ups, dips, push-ups, leg raises and similar) get Bodyweight picked automatically, and their weight box shows BW instead of a barbell weight. Type +25 for added weight.
 - **Progress = the last 5 days.** The Progress tab opens on total load (weight × reps, drop sets included) and volume (sets and reps) for the last 5 days, compared with the 5 days before, with a bar per day, each workout, which exercises carried the load, and a 60-day trend in 5-day blocks. A dropdown below picks any exercise for its own chart.
-- **This week, day by day.** Progress and Train show the current week Monday to Sunday with each weekday and date: days you trained in that workout's colour (tap to open it), today outlined, and the rotation's planned days ahead dashed. A bar tracks your weekly goal, which is set in Settings. This replaces the 16-week grid.
+- **This week, day by day.** Progress and Train show the current week Sunday to Saturday with each weekday and date: days you trained in that workout's colour (tap to open it), today outlined, and the rotation's planned days ahead dashed. A bar tracks your weekly goal, which is set in Settings. This replaces the 16-week grid.
 - **New look.** Frosted-glass surfaces over a softly lit dark background, the iPhone's own system typeface in light and regular weights instead of a bold condensed face, hairline borders, and a glass tab bar docked to the bottom edge. No web fonts, so it also opens faster.
 - **Beta tab** for testers to send bug reports and suggestions, plus a first-run walkthrough.
 - **2.2: startup splash and a full beta-test round.** The app opens on the Collar icon (iOS launch images for every current iPhone size, then a short in-app splash). Fixes from 8 test passes:
@@ -22,6 +22,7 @@ The live app runs as a Claude artifact. It keeps your exercises, program days an
   - Settings boxes stay within sensible limits and show the value actually saved; clearing a box keeps the old value.
   - Restore cleans up odd or hand-edited backups instead of breaking screens.
   - If the phone's storage is full, the header and a notice say so instead of losing changes quietly.
+- **2.5: weeks start on Sunday.** The Calendar tab, the This week card and the weekly goal now run Sunday to Saturday, like a wall calendar.
 - **2.4: Train opens on today's workout.** The Train screen now leads with "Today's workout" over the day's name ("Today" on a rest day, "Next workout" once you've saved a workout today). When you last did that day moved to the exercise count line.
 - **2.3: design review fixes.**
   - Walkthrough cut from 22 tips to 12, each one placed right beside what it points at; Skip tour ends all of them, and time spent reading the workout tips no longer counts toward the workout clock.
