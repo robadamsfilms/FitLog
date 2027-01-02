@@ -22,6 +22,7 @@ The live app runs as a Claude artifact. It keeps your exercises, program days an
   - Settings boxes stay within sensible limits and show the value actually saved; clearing a box keeps the old value.
   - Restore cleans up odd or hand-edited backups instead of breaking screens.
   - If the phone's storage is full, the header and a notice say so instead of losing changes quietly.
+- **2.6: smaller month title.** The month and year on the Calendar tab always fit on one line.
 - **2.5: weeks start on Sunday.** The Calendar tab, the This week card and the weekly goal now run Sunday to Saturday, like a wall calendar.
 - **2.4: Train opens on today's workout.** The Train screen now leads with "Today's workout" over the day's name ("Today" on a rest day, "Next workout" once you've saved a workout today). When you last did that day moved to the exercise count line.
 - **2.3: design review fixes.**

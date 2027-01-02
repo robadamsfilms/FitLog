@@ -1007,7 +1007,7 @@ VIEW.history = () => {
     return `<li><button data-act="sess" data-id="${s.id}"><span class="d">${new Date(s.start).getDate()}<small>${esc(fdate(s.start, { weekday: 'short' }))}</small></span>
       <span><span style="font-weight:500"><i class="dd" style="background:${dayCol(S.days[s.day])}"></i>${esc(s.name)}</span><br><span class="lbl">${mins((s.end || s.start) - s.start)} · ${plural(n, 'set')} · ${kfmt(v)} ${esc(s.unit || U())}${+s.kcal > 0 ? ' · ' + (+s.kcal) + ' kcal' : ''}</span></span>
       <svg class="i" viewBox="0 0 24 24" style="color:var(--faint)"><path d="M9 6l6 6-6 6"/></svg></button></li>`; }).join('');
-  return `<div class="row" style="margin:6px 0 12px"><h1 style="font-size:clamp(34px,10vw,44px)">${esc(fdate(m0, { month: 'long', year: 'numeric' }))}</h1><span class="sp"></span>
+  return `<div class="row" style="margin:6px 0 12px"><h1 style="font-size:clamp(19px,5.8vw,26px);white-space:nowrap">${esc(fdate(m0, { month: 'long', year: 'numeric' }))}</h1><span class="sp"></span>
       ${isNow ? '' : '<button class="btn sm line" data-act="month" data-id="0">Today</button>'}${ic('up', 'Previous month', 'month', 'data-id="-1"', 'sm cl')}${ic('down', 'Next month', 'month', 'data-id="1"', 'sm cr')}</div>
     <div class="cal wk" aria-hidden="true">${wk.map(x => `<span>${esc(x)}</span>`).join('')}</div>
     <div class="cal">${grid}</div>
@@ -1567,7 +1567,7 @@ function upCheck() {
 
 // ---------- Beta: testers send bug reports and ideas to Rob by email; a daily Claude task collects them ----------
 const FB_TO = () => ['rob', 'robadamsfilms.com'].join('@'); // split so the address isn't sitting whole in the public code
-const APP_V = '2.5';
+const APP_V = '2.6';
 const FBK = 'liftlog.fb';
 const fbGet = () => { try { return JSON.parse(localStorage.getItem(FBK)) || {}; } catch { return UI.fb || {}; } };
 const fbSet = o => { const v = { ...fbGet(), ...o }; UI.fb = v; try { localStorage.setItem(FBK, JSON.stringify(v)); } catch {} };
